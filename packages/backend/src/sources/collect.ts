@@ -272,7 +272,15 @@ async function store(sourceId: string, kind: string, candidates: CollectionCandi
   let created = 0;
   let revised = 0;
   for (const c of candidates) {
-    const material = { ...c, sourceId, via: "fetch" as const, backfill };
+    const recentFirstImport = backfill === "first-import" && !!c.publishedAt
+      && Date.now() - c.publishedAt.getTime() <= STALE_ON_DISCOVERY_MS;
+    const material = {
+      ...c, sourceId, via: "fetch" as const,
+      // The bounded first listing can contain stories published within the ordinary 48-hour news window.
+      // Keep those as current reports; archive only genuinely old first-import entries. Undated items fall
+      // through to the shared unknown-publication-time rule so a later confirmed date can still be judged.
+      backfill: recentFirstImport ? null : backfill,
+    };
     let res;
     try { res = await upsertMaterial(material); }
     catch (error) {

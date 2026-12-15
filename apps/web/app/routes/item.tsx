@@ -22,6 +22,8 @@ import { GroupButton, GroupSources } from "../features/feed/ReadingGroup";
 import { StoryFollowups } from "../features/item/StoryFollowups";
 import { MediaGallery } from "../features/item/MediaGallery";
 import { QuotedPost } from "../features/item/QuotedPost";
+import { OriginalLink } from "../features/item/OriginalLink";
+import { PaperCredit } from "../features/item/PaperCredit";
 import { ArticleBody } from "../features/item/ArticleBody";
 import { MentionText } from "../components/ui/MentionText";
 import { ActionsSheet, ReaderToolbar, type ActionRow } from "../features/item/ReaderTools";
@@ -258,6 +260,7 @@ function ItemPreview({ preview }: { preview: FeedItemSummary }) {
           )}
         </div>
         {!isPost && <h1 data-page-title="" className="text-[26px] font-bold leading-[1.38] tracking-[-0.01em] text-ink">{preview.title}</h1>}
+        <div className="mt-4"><OriginalLink href={preview.links.original} /></div>
         {preview.summary && (
           <section className={isPost ? "mt-4" : "mt-7"}>
             <div className="mb-2 text-[12px] font-semibold text-accent">{isPost && preview.summary.replace(/\s+/g, " ").trim() === preview.title ? "原文" : "AI 导读"}</div>
@@ -278,7 +281,8 @@ function ItemPreview({ preview }: { preview: FeedItemSummary }) {
       </article>
       <ReaderToolbar
         item={preview}
-        originalLabel={isX ? "原推" : "原文"}
+        originalUrl={preview.links.original}
+        originalLabel={isX ? "查看原推" : "查看原文"}
         onShare={async () => {
           if ((await shareOrCopy(preview)) === "copied") setToast("链接已复制");
         }}
@@ -358,7 +362,7 @@ function ItemView({ item, followups }: Loaded) {
   const timeLabel = item.publishedAt ? "发布时间" : "收录时间";
   const summaryOnly = item.readingMode === "summary-only";
   const showOutline = item.outline.length >= 3;
-  const originalLabel = isX ? "在 X 查看原推" : "打开原文";
+  const originalLabel = isX ? "在 X 查看原推" : "查看原文";
 
   const related = item.relatedStories.filter((s) => s.publicId !== item.story?.publicId);
   const [summaryRuns] = useMemo(() => linkMentions([item.summary], item.mentions), [item.summary, item.mentions]);
@@ -559,7 +563,10 @@ function ItemView({ item, followups }: Loaded) {
             )}
           </div>
           {!isPost && <h1 data-page-title="" className="text-[26px] font-bold leading-[1.38] tracking-[-0.01em] text-ink lg:text-[32px] lg:leading-[1.34] xl:text-[36px] xl:leading-[1.3]">{item.title}</h1>}
+          {(item.category === "paper" || item.paperAttribution) && <PaperCredit attribution={item.paperAttribution} publisher={item.paperPublisher} />}
           {!isPost && item.originalTitle && <p className="mt-2.5 text-[14px] leading-relaxed text-ink-4">{item.originalTitle}</p>}
+
+          <div className="mt-4"><OriginalLink href={item.links.original} /></div>
 
           {item.summary && (!isPost || item.summary.replace(/\s+/g, " ").trim() !== item.title) && (
             <section className={isPost ? "mt-4" : "mt-7 xl:mt-8"}>
@@ -670,7 +677,7 @@ function ItemView({ item, followups }: Loaded) {
       <ReaderToolbar
         item={item}
         originalUrl={item.links.original}
-        originalLabel={isX ? "原推" : "原文"}
+        originalLabel={isX ? "查看原推" : "查看原文"}
         onOutline={showOutline ? () => setOutlineOpen(true) : undefined}
         onShare={() => void share()}
       />

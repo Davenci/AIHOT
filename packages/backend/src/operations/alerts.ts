@@ -27,6 +27,7 @@ import { upstreamFindings } from "../media/upstream.ts";
 import { serverModules } from "../modules.ts";
 import { awaitingRelease, providerAccessRefused } from "../providers/receipts.ts";
 import { SOURCE_PROBLEMS, sourceHealth } from "../sources/health.ts";
+import { skippedDailyIssues } from "../reports/skips.ts";
 
 const REPEAT_MS: Record<Exclude<Level, "later">, number> = { now: 3600_000, today: 24 * 3600_000 };
 /**
@@ -493,7 +494,8 @@ async function dailyReportFindings(now: number, open: AlertState): Promise<Findi
   const overdue = [...dates].filter(date => now >= beijingAt(date, EDITION_TIMES.daily).getTime() + 2 * 3600_000).sort();
   if (!overdue.length) return [];
   const published = new Set((await sql<{ key: string }[]>`SELECT key FROM reports WHERE kind = 'daily' AND key IN ${sql(overdue)}`).map(r => r.key));
-  return overdue.filter(date => !published.has(date)).map(date => ({
+  const skipped = await skippedDailyIssues();
+  return overdue.filter(date => !published.has(date) && !skipped.has(date)).map(date => ({
     key: `${DAILY_PREFIX}${date}`, level: "now",
     title: `${date} 的日报还没生成`, impact: `读者看不到 ${date} 的日报`,
     heals: "尚未补齐；需查看运行记录确认是否需要人工补做",
@@ -513,8 +515,15 @@ async function settleDailies(open: AlertState, found: Set<string>, now: number):
   const dates = Object.keys(open).filter((key) => !found.has(key)).map(dailyDate).filter((date): date is string => !!date);
   if (!dates.length) return { missing, sent };
   const published = new Set((await sql<{ key: string }[]>`SELECT key FROM reports WHERE kind = 'daily' AND key IN ${sql(dates)}`).map((r) => r.key));
+  const skipped = await skippedDailyIssues();
   for (const date of dates.filter((date) => !published.has(date))) {
     const key = `${DAILY_PREFIX}${date}`;
+    if (skipped.has(date)) {
+      await sendAlert(`${date} 的日报已跳过`, ["截稿窗口内没有有效判定资料，未使用历史文章补位。"]);
+      sent.push(`${key}:skipped`);
+      delete open[key];
+      continue;
+    }
     if (date >= dailyScanFrom(now)) {
       missing.add(key);
       continue;

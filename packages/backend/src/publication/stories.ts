@@ -1,7 +1,8 @@
 // Stories (events) and the hot ranking through the public read layer. The website sees heat values;
 // v1 and MCP only see ranks and counts.
-import type { HeatPoint, HotResponse, StoryDetail, StoryReportView } from "@aihot/contracts/site";
-import { SITE } from "@aihot/site";
+import type { HeatPoint, HotCandidate, HotResponse, StoryDetail, StoryReportView } from "@aihot/contracts/site";
+import { EDITION_TIMES, SITE } from "@aihot/site";
+import { addDays, beijingAt, beijingDate } from "@aihot/contracts/time";
 import { sql } from "../db.ts";
 import { shared } from "../lib/cache.ts";
 import { proxiedImage, proxiedImageSet } from "../media/imgproxy.ts";
@@ -15,6 +16,8 @@ import { storyTexts } from "./story-text.ts";
 import { topicsOfStory } from "./topics.ts";
 import { mentionsIn } from "./mentions.ts";
 import { itemUrl, storyUrl, v1StoryApiUrl } from "./links.ts";
+import { dailySectionAdditions } from "../reports/additions.ts";
+import { sectionOf } from "../reports/edition.ts";
 
 export type StoryLookup = { kind: "found"; storyId: number; publicId: string } | { kind: "merged"; target: string } | { kind: "not_found" };
 
@@ -242,9 +245,47 @@ async function queryHotCovers({ entries }: HotRanking) {
   return covers;
 }
 
+async function quotaCandidates(count: number, now: Date, excludedItems: Set<string>, excludedStories: Set<string>): Promise<HotCandidate[]> {
+  if (count <= 0) return [];
+  const today = beijingDate(now);
+  const todayEnd = beijingAt(today, EDITION_TIMES.daily);
+  const date = now >= todayEnd ? addDays(today, 1) : today;
+  const end = beijingAt(date, EDITION_TIMES.daily);
+  const sections = await dailySectionAdditions({
+    date,
+    start: new Date(end.getTime() - 86_400_000),
+    end,
+    main: [],
+    leadItemId: null,
+    excluded: [],
+    excludedPicks: [],
+  });
+  return [...sections.values()].flatMap((section) => section.items)
+    .filter((item) => !excludedItems.has(item.itemId) && (!item.storyPublicId || !excludedStories.has(item.storyPublicId)))
+    .sort((left, right) => (right.score ?? 0) - (left.score ?? 0)
+      || right.publishedAt.localeCompare(left.publishedAt) || left.itemId.localeCompare(right.itemId))
+    .slice(0, count)
+    .map((item) => ({
+      itemId: item.itemId,
+      title: item.title,
+      summary: item.summary,
+      section: sectionOf(item.category),
+      sourceName: publicSourceName(item.sourceName),
+      sourceUrl: item.sourceUrl,
+      publishedAt: item.publishedAt,
+      selected: item.selected,
+    }));
+}
+
 export async function loadHot(): Promise<HotResponse> {
   const ranking = await latestHotRanking();
-  if (!ranking) return { computedAt: null, windowHours: 48, entries: [] };
+  const rankedEntries = ranking?.entries ?? [];
+  const excludedItems = new Set(rankedEntries.flatMap((entry) => entry.representativeItemId ? [entry.representativeItemId] : []));
+  const excludedStories = new Set(rankedEntries.map((entry) => entry.storyPublicId));
+  const candidateTarget = Math.max(0, 10 - rankedEntries.length);
+  const candidates = await quotaCandidates(candidateTarget, new Date(), excludedItems, excludedStories);
+  const candidateShortfall = Math.max(0, candidateTarget - candidates.length);
+  if (!ranking) return { computedAt: null, windowHours: 48, entries: [], candidates, candidateTarget, candidateShortfall };
   const at = new Date(ranking.computedAt);
   const [sparks, covers, extras] = await Promise.all([
     sparklines(
@@ -280,6 +321,9 @@ export async function loadHot(): Promise<HotResponse> {
         cover: picture && coverUrl ? { url: coverUrl, srcSet: proxiedImageSet(picture.url, "hero") ?? undefined, width: picture.width, height: picture.height } : null,
       };
     }),
+    candidates,
+    candidateTarget,
+    candidateShortfall,
   };
 }
 

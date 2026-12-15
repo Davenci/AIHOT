@@ -32,7 +32,9 @@
 - **不需要防张冠李戴时可清空**：`IDENTITY_LEXICON`、`PUBLISHER_DOMAINS`、`IDENTITY_CONTEXT_ALIASES` 用来保证标题摘要里提到的公司在原文里出现过；你的行业不需要这项检查时设为空数组 `[]`。
 - **`industry/topics.json`**（主题目录 `/topics`）：站点启动时读取，改完重新构建（`docker compose up -d --build`）生效。分 `company`（公司与机构）、`field`（方向）、`genre`（内容形态）三组，`slug` 上线后不要改：
   - `company` 主题用 `entityId`（`ENTITIES` 的 id）收以这家公司为主体的报道；一篇报道的主体有几家公司时，标题里点了它的名才算。可选 `aliases`：搜索框里只搜这个词，也能找出这家公司的报道。
-  - `field` 和 `genre` 主题用 `tags` 收打了这些标签的报道。
+  - `field` 和 `genre` 主题用 `tags` 收打了这些标签的报道；`companyScopeTags`、`genreScopeTags` 可再要求具身/机器人/自动驾驶相关标签，避免宽泛公司名或通用类型把无关 AI 新闻带进来。
+  - `hiddenTopics` 把过时主题从目录、搜索建议、LLM 说明和站点地图中隐藏，但保留原 slug 的直接页面，避免旧链接变 404。已上线的 slug 不要改名或复用。
+  - 目录中的“候选”是当前可公开收录内容（含未精选），详情页正文仍只显示精选；`total` 是已精选数。两者分开显示，不能把候选数当成精选数。
 
 ## 3. 信源：`industry/sources.json`
 
@@ -78,7 +80,7 @@
 
 ## 5. 门槛与校准：`industry/selection.ts`
 
-两次评分之和 ≥ 2 × 门槛才够分（够分的还要过归组时的去重，见 [精选与校准](selection.md)）。默认门槛（T1 60、T1_5 65、T2 76）是 AIHOT 在 AI 领域校准出来的。`classes` 是抬高门槛的信源类别（示例是 AI 行业的“生态与基础设施”“评测榜单”，换行业时换成你的类别或删空），`browseFloor` 是浏览“全部动态”的最低分（默认 40）。换了行业和提示词，需要重新校准：
+两次评分之和 ≥ 2 × 门槛才够分（够分的还要过归组时的去重，见 [精选与校准](selection.md)）。框架参考门槛为 T1 60、T1_5 65、T2 76；具身Hot 当前将 T2 调整为 70，属于召回试调值，需持续观察入选质量并按行业样本校准。`classes` 是抬高门槛的信源类别（示例是 AI 行业的“生态与基础设施”“评测榜单”，换行业时换成你的类别或删空），`browseFloor` 是浏览“全部动态”的最低分（默认 40）。换了行业和提示词，需要重新校准：
 
 1. 从你的信源里挑 100–200 条资料，自己标“该选 / 不该选”，存成 `.data/gold.jsonl`（格式见 [精选与校准](selection.md)，`industry/gold.example.jsonl` 有两条示例）。
 2. 运行 `node --env-file=.env scripts/eval-selection.ts --gold .data/gold.jsonl`，看准确率、查准率、查全率，和不同门槛下的结果。

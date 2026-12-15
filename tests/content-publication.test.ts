@@ -12,7 +12,7 @@ import { loadStoryDetail, v1HotTopics, v1Story } from "@aihot/backend/publicatio
 import { candidates } from "@aihot/backend/reports/edition";
 import { composeStoryDigest, DIGEST_PROMPT_VERSION, DIGEST_SYSTEM, DigestSchema } from "@aihot/backend/events/digest";
 import { chatJson } from "@aihot/backend/providers/llm";
-import { computeHotRanking } from "@aihot/backend/events/hot";
+import { computeHotRanking, storedHotRanking } from "@aihot/backend/events/hot";
 import { detachFromFact, moveToFact, rewriteStoryDigest } from "@aihot/backend/events/corrections";
 import { overrideFields, setVisibility } from "@aihot/backend/admin/content";
 import { stopBoss } from "@aihot/backend/jobs/queue";
@@ -458,3 +458,17 @@ for (const change of ["correction", "withdrawal", "detach", "addition"] as const
     }
   });
 }
+
+test("the hot ranking includes a single-source event when it is the only current signal", async () => {
+  const singleSource = await source("hot-one-participant", "T2");
+  const g = await story("A newly reported robotics release");
+  const item = await report(singleSource, g, { title: "Robotics release announcement", hours: -49 });
+  await sql`INSERT INTO story_signals (story_id,article_id,source_id,participant_key,kind,observed_at)
+    VALUES (${g.storyId},${item},${singleSource},${"source:" + singleSource},'editorial',${at(-49)})`;
+  const computed = await computeHotRanking(at(-49));
+  const ranking = await storedHotRanking();
+  const entry = ranking!.entries.find(candidate => candidate.storyId === g.storyId);
+  assert.ok(entry, JSON.stringify({ computed, coverage: ranking?.coverage }));
+  assert.equal(entry.participantCount, 1);
+  assert.equal(entry.sourceCount, 1);
+});

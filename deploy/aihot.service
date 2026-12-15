@@ -1,0 +1,15 @@
+[Unit]
+Description=AIHOT site stack
+After=default.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/disk1/aihot
+ExecStart=/disk1/aihot/aihot.sh _service_start
+ExecStop=/disk1/aihot/aihot.sh _service_stop
+TimeoutStartSec=600
+TimeoutStopSec=600
+
+[Install]
+WantedBy=default.target

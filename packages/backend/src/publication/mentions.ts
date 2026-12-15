@@ -5,11 +5,11 @@ import { mentionedTargets, withoutSharedNames, type MentionTarget } from "@aihot
 import { ENTITIES } from "../editorial/vocabulary.ts";
 import { cached, type Cached } from "../lib/cache.ts";
 import { serverModules, type ServerModule } from "../modules.ts";
-import { TOPICS } from "./topics.ts";
+import { VISIBLE_TOPICS } from "./topics.ts";
 
 /** A company topic goes by its name, the parts of its name, its aliases and the company's organisation names, not its slug. */
 function companyTargets(): MentionTarget[] {
-  return TOPICS.filter((t) => t.group === "company").map((t) => ({
+  return VISIBLE_TOPICS.filter((t) => t.group === "company").map((t) => ({
     href: `/topics/${t.slug}`,
     names: [...new Set([...t.aliases.filter((a) => a !== t.slug), ...(t.entityId ? ENTITIES[t.entityId]?.orgNames ?? [] : [])])],
   }));

@@ -3,6 +3,7 @@
 // issue older than the index losing its number; the calendar marking that issue as not published; the
 // daily archive counting 400 issues beside a masthead that numbers 405.
 import assert from "node:assert/strict";
+import { load } from "cheerio";
 import { after, before, test } from "node:test";
 import type { ReportDetail, ReportKind, ReportNavigationEntry } from "@aihot/contracts/site";
 import { isoWeekLabel } from "@aihot/contracts/time";
@@ -23,6 +24,27 @@ function report(kind: ReportKind, key: string): ReportDetail {
     lead: null, leadItemId: null, overview: null, highlights: [], sections: [], flashes: [], cover: null, metrics: {}, readingMinutes: 1, prev: null, next: null, mentions: [],
   };
 }
+
+const quotaKey = "2026-10-03";
+const quotaReport = (): ReportDetail => {
+  const value = report("daily", quotaKey);
+  value.leadItemId = "quota-lead";
+  value.lead = { title: "今日产品发布", leadParagraph: "头条摘要" };
+  const citation = (id: string, review = true) => ({
+    itemId: id, title: "往期内容 " + id, summary: "这是历史内容的公开摘要", sourceName: "Fixture",
+    sourceUrl: "https://example.org/" + id, sourceIconUrl: null, firstParty: false,
+    publishedAt: "2025-02-03T08:00:00Z", available: true, ...(review ? { review: true as const } : {}),
+  });
+  value.sections = ["研究", "产品", "产业动态", "方法与观点"].map((label, section) => ({
+    label, summary: null, targetCount: 10, shortfall: 0,
+    items: [
+      ...(section === 1 ? [{ ...citation("quota-lead", false), title: value.lead!.title, summary: value.lead!.leadParagraph }] : []),
+      ...Array.from({ length: 10 }, (_, index) => citation("quota-" + section + "-" + index)),
+    ],
+  }));
+  return value;
+};
+
 let web: WebServer;
 const api = fakeApi((url) => {
   const path = url.pathname;
@@ -33,6 +55,7 @@ const api = fakeApi((url) => {
     const key = match[2]!;
     if (key === "latest-page") return { index: index(kind), report: report(kind, keys[kind].at(-1)!) };
     if (key.startsWith("navigation/")) return { items: index(kind) };
+    if (kind === "daily" && key === quotaKey) return quotaReport();
     if (keys[kind].includes(key)) return report(kind, key);
   }
 });
@@ -77,6 +100,31 @@ for (const kind of kinds) {
     assert.match(stale.cells.find((cell) => cell.key === first)!.label, /第 10 期/, "the report's own number wins over an older navigation");
   });
 }
+
+
+test("daily quota pages render ten distinct articles per section after lifting the front-page lead", async () => {
+  const response = await fetch(web.origin + "/daily/" + quotaKey);
+  assert.equal(response.status, 200, web.logs());
+  const html = load(await response.text());
+  const sections = html("section[aria-labelledby^='s-']");
+  assert.equal(sections.length, 4);
+  const originals = new Set<string>();
+  sections.each((_, section) => {
+    const content = html(section);
+    assert.equal(content.find("article").length, 10);
+    assert.match(content.text(), /展出 10\/10 条/);
+    assert.match(content.text(), /历史回顾/);
+    content.find('a[target="_blank"]').each((_, link) => {
+      const url = html(link).attr("href");
+      assert.ok(url);
+      assert.ok(url.startsWith("https://example.org/quota-"));
+      assert.ok(!originals.has(url));
+      originals.add(url);
+    });
+  });
+  assert.equal(originals.size, 40);
+  assert.equal(html("#r-quota-lead").length, 1, "the front-page lead has just one reading position");
+});
 
 test("the daily archive counts every issue, as the masthead numbers them", async () => {
   const response = await fetch(`${web.origin}/daily/archive`);

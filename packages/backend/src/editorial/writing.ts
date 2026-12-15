@@ -82,6 +82,7 @@ function materialQuality(a: AnalyzeInputArticle): string {
 export function renderContext(a: AnalyzeInputArticle, opts: { annotateQuoted?: boolean } = {}): string {
   const lines: string[] = [];
   lines.push(`【来源】${a.source.name}（${a.source.kind}，tier=${a.source.tier || "未分级"}）`);
+  if (a.paperAttribution?.status === "verified") lines.push(`【论文机构署名（原文已核验）】${a.paperAttribution.institutions.join("；")}；证据：${a.paperAttribution.evidenceUrl}`);
   if (a.source.tags?.length) lines.push(`【来源标签】${a.source.tags.join(", ")}`);
   const name = a.xPost?.authorName || a.author;
   const handle = a.xPost?.handle;
@@ -169,7 +170,7 @@ export function translateInputOf(a: AnalyzeInputArticle): TranslateInput {
   const mainText = isX ? String(a.xPost?.text ?? a.title) : undefined;
   return {
     title: a.title,
-    text: isX ? (mainText ?? "") : (a.bodyText ?? a.excerpt ?? ""),
+    text: isX ? (mainText ?? "") : [a.bodyText ?? a.excerpt ?? "", a.paperAttribution?.status === "verified" ? `【论文机构署名（原文已核验）】${a.paperAttribution.institutions.join("；")}` : ""].filter(Boolean).join("\n\n"),
     sourceKind: isX ? "x_search" : a.source.kind,
     sourceName: a.source.name,
     documentUrl: a.url,

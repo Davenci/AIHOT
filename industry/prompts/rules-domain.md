@@ -1,4 +1,4 @@
-【具身智能与自动驾驶领域规则】
+【AI 与科技领域术语规则】
 
 - VLA = 视觉语言动作模型；world model = 世界模型；embodied data = 具身数据；robot learning = 机器人学习。
 - policy 在机器人语境译作策略；behavior cloning = 行为克隆；imitation learning = 模仿学习；reinforcement learning = 强化学习；sim-to-real 保留英文或译作仿真到现实。

@@ -46,7 +46,9 @@ export async function runsOverview(): Promise<Runs> {
         SELECT count(*) FILTER (WHERE status = 'failed')::int AS failed_24h, count(*)::int AS runs_24h
         FROM job_runs WHERE job = current_jobs.job AND started_at > now() - interval '24 hours'
       ) counts ORDER BY current_jobs.job`,
-    sql<Runs["timeline"]>`SELECT id, job, started_at, finished_at, status, left(error, 300) AS error FROM job_runs ORDER BY started_at DESC, id DESC LIMIT 80`,
+    sql<Runs["timeline"]>`SELECT id, job, started_at, finished_at, status, left(error, 300) AS error,
+        coalesce(detail->'skippedDailies', '[]'::jsonb) AS skipped_dailies
+      FROM job_runs ORDER BY started_at DESC, id DESC LIMIT 80`,
     sql<Runs["queues"]>`
       SELECT name, state, count(*)::int AS n, min(created_on) AS oldest FROM pgboss.job
       WHERE state IN ('created', 'retry', 'active') GROUP BY 1, 2 ORDER BY 1, 2`,

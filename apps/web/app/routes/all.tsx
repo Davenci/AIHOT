@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { Link, redirect, useLoaderData, useNavigation, useSearchParams } from "react-router";
 import type { Route } from "./+types/all";
-import type { PoolResponse } from "@aihot/contracts/site";
+import { CATEGORIES } from "@aihot/industry/taxonomy";
+import type { DailyQuotaResponse, PoolResponse } from "@aihot/contracts/site";
 import { SEO_TITLES, SITE, subjectAfter } from "@aihot/site";
 import { beijingTime } from "@aihot/contracts/time";
 import { cachedPage, loadOr404 } from "../lib/api.server";
@@ -16,6 +17,7 @@ import { PhoneBar } from "../components/shell/PhoneBar";
 import { isPhone, type Screen } from "../components/shell/screens";
 import { openSearch } from "../features/search/SearchOverlay";
 import { addRecentSearch } from "../lib/local-state";
+import { DailyQuotaSections } from "../features/report/DailyCoverage";
 
 export const handle: Screen = { tab: "featured", name: "全部" };
 export { pageHeaders as headers } from "../lib/api.server";
@@ -29,14 +31,23 @@ export async function loader({ request }: Route.LoaderArgs) {
   const tab = url.searchParams.get("tab") === "relevance" ? "relevance" : null;
   // Older deep-paging parameters (deep, anchorAt) still open a normal page.
   const page = Math.min(Math.max(Number.parseInt(url.searchParams.get("page") ?? "1", 10) || 1, 1), 50);
+  const filters = readFilters(url.searchParams);
+  const showDaily = !q && page === 1 && (!filters.channel || filters.channel === "all") && !filters.tag;
+  const quota = showDaily
+    ? await loadOr404<DailyQuotaResponse>("/api/site/daily-quota/current", { signal: request.signal })
+    : null;
   const data = await loadOr404<PoolResponse>(
-    listPath("/api/site/pool", { ...filterParams(readFilters(url.searchParams)), q, tab, page: page > 1 ? page : null }),
+    listPath("/api/site/pool", { ...filterParams(filters), q, tab, page: page > 1 ? page : null }),
     // The busy page keeps the search, so it can be tried again as it was.
     { signal: request.signal, busyRedirect: `/all/search-busy${url.search}` },
   );
   // Past the last page of what there is: the last page, with the same search and filters.
   if (data.total > 0 && data.page > data.pageCount) throw redirect(pageHref(url.searchParams, data.pageCount));
-  return cachedPage(60, { data });
+  const categorySection = CATEGORIES.find((category) => category.key === filters.category)?.section;
+  const visibleQuota = quota && categorySection
+    ? { ...quota, sections: quota.sections.filter((section) => section.label === categorySection) }
+    : quota;
+  return cachedPage(30, { data, quota: visibleQuota });
 }
 
 export function meta({ loaderData }: Route.MetaArgs) {
@@ -70,7 +81,7 @@ function pageHref(params: URLSearchParams, page: number) {
 }
 
 export default function AllPage() {
-  const { data } = useLoaderData<typeof loader>();
+  const { data, quota } = useLoaderData<typeof loader>();
   const [params] = useSearchParams();
   const navigation = useNavigation();
   const f = data.filters;
@@ -121,6 +132,8 @@ export default function AllPage() {
           <SearchField defaultValue={f.q ?? ""} keep={keep} />
         </div>
       </div>
+
+      {quota && !f.q && data.page === 1 && <DailyQuotaSections quota={quota} />}
 
       {f.q && (
         <div className="mb-3 mt-1 flex flex-wrap items-center justify-between gap-2 lg:mt-0">

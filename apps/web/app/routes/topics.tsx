@@ -24,13 +24,14 @@ export async function loader({ request }: { request: Request }) {
 export function meta({ loaderData }: Route.MetaArgs) {
   if (!loaderData) return pageMeta({ title: SITE.topicsTitle, path: "/topics", image: "/og/pages/topics.png" });
   const { groups, topics } = loaderData;
+  const visibleTopics = topics.filter((t) => t.visible !== false);
   const by = groups.map((g) => g.name).join("、");
-  const indexed = topics.filter((t) => t.indexable);
+  const indexed = visibleTopics.filter((t) => t.indexable);
   const named = indexed.slice(0, 6).map((t) => t.name.split(" / ")[0]).join("、");
   const base = siteUrl();
   return pageMeta({
     title: SITE.topicsTitle,
-    description: `按${by}${subjectAfter("追踪", "最新动态")}：${named ? `${named}等 ` : ""}${topics.length} 个主题，浏览最新精选与重要进展，持续更新。`,
+    description: `按${by}${subjectAfter("追踪", "最新动态")}：${named ? `${named}等 ` : ""}${visibleTopics.length} 个主题，浏览最新精选与重要进展，持续更新。`,
     path: "/topics",
     image: "/og/pages/topics.png",
     jsonLd: [
@@ -80,10 +81,11 @@ function TopicCard({ t }: { t: TopicSummary }) {
         </span>
         <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11.5px] text-ink-4 lg:mt-3 lg:justify-between">
           {t.latest && <time dateTime={t.latest.at} suppressHydrationWarning>{relativeTime(t.latest.at)}</time>}
+          <span className="num whitespace-nowrap">精选 {t.total.toLocaleString("zh-CN")} · 候选 {(t.candidateCount ?? t.total).toLocaleString("zh-CN")}</span>
           <span>
             {t.recent > 0 ? (
               <>
-                近 30 天 <span className="num font-semibold text-ink-3">{t.recent}</span> 条
+                近 30 天精选 <span className="num font-semibold text-ink-3">{t.recent}</span> 条
               </>
             ) : (
               "近 30 天暂无新精选"
@@ -105,7 +107,7 @@ export default function TopicsPage() {
         <h1 data-page-title="" className="text-[24px] font-semibold leading-[1.3] text-ink">{subjectAfter("按主题看")}</h1>
         <p className="mt-1.5 text-[13px] leading-relaxed text-ink-3">
           {`按${groups.map((g) => g.name).join("、")}浏览 `}
-          <span className="num">{topics.length}</span> 个主题，追踪最新精选与重要进展。
+          <span className="num">{topics.filter((t) => t.visible !== false).length}</span> 个主题。候选数包含未精选的可公开内容，主题页正文只展示精选。
         </p>
       </header>
       {groups.map((g) => (
@@ -118,7 +120,7 @@ export default function TopicsPage() {
           </div>
           <ul className="mt-3 divide-y divide-line-soft overflow-hidden rounded-card border border-line bg-surface lg:mt-3.5 lg:grid lg:grid-cols-3 lg:gap-3 lg:divide-y-0 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent xl:grid-cols-4">
             {topics
-              .filter((t) => t.group === g.key)
+              .filter((t) => t.visible !== false && t.group === g.key)
               .map((t) => (
                 <li key={t.slug}>
                   <TopicCard t={t} />

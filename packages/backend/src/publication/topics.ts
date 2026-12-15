@@ -26,8 +26,12 @@ export interface Topic {
   definition: string;
   /** Companies: the subject id (industry/taxonomy.ts ENTITIES). */
   entityId: string | null;
+  /** Hidden legacy topics keep their slug route but leave public discovery. */
+  visible: boolean;
   /** Tags that put a report in the topic: a company's subject tag, a direction's or a form's tags. */
   tags: string[];
+  /** A second tag gate for broad company or content-form topics. */
+  scopeTags: string[];
   /** Companies: a title naming the company by any of its names (a PostgreSQL regular expression). */
   pattern: string | null;
   /** Companies: what a whole search query may call it. */
@@ -36,8 +40,11 @@ export interface Topic {
 
 interface TopicFile {
   groups: TopicGroup[];
+  hiddenTopics?: string[];
+  companyScopeTags?: string[];
+  genreScopeTags?: string[];
   topics: Array<{
-    slug: string; name: string; group: TopicGroupKey; entityId?: string; aliases?: string[]; tags?: string[]; definition: string;
+    slug: string; name: string; group: TopicGroupKey; entityId?: string; aliases?: string[]; tags?: string[]; scopeTags?: string[]; definition: string;
   }>;
 }
 
@@ -54,17 +61,26 @@ function titlePattern(name: string, entityId: string): string {
 const file = JSON.parse(readFileSync(path.join(REPO_ROOT, "industry/topics.json"), "utf8")) as TopicFile;
 
 export const TOPIC_GROUPS: TopicGroup[] = file.groups;
+const hiddenTopics = new Set(file.hiddenTopics ?? []);
 
-export const TOPICS: Topic[] = file.topics.map((t) => ({
-  slug: t.slug,
-  name: t.name,
-  group: t.group,
-  definition: t.definition,
-  entityId: t.entityId ?? null,
-  tags: t.entityId ? [`entity:${t.entityId}`] : (t.tags ?? []),
-  pattern: t.entityId ? titlePattern(t.name, t.entityId) : null,
-  aliases: t.entityId ? [t.slug, t.name, ...nameParts(t.name), ...(t.aliases ?? [])] : [],
-}));
+export const TOPICS: Topic[] = file.topics.map((t) => {
+  const visible = !hiddenTopics.has(t.slug);
+  return {
+    slug: t.slug,
+    name: t.name,
+    group: t.group,
+    definition: t.definition,
+    entityId: t.entityId ?? null,
+    visible,
+    tags: t.entityId ? [`entity:${t.entityId}`] : (t.tags ?? []),
+    scopeTags: t.scopeTags ?? (t.entityId && visible
+      ? (file.companyScopeTags ?? [])
+      : t.group === "genre" ? (file.genreScopeTags ?? []) : []),
+    pattern: t.entityId ? titlePattern(t.name, t.entityId) : null,
+    aliases: t.entityId ? [t.slug, t.name, ...nameParts(t.name), ...(t.aliases ?? [])] : [],
+  };
+});
+export const VISIBLE_TOPICS = TOPICS.filter((t) => t.visible);
 
 const BY_SLUG = new Map(TOPICS.map((t, position) => [t.slug, { topic: t, position }]));
 
@@ -79,28 +95,29 @@ export function topicLinks(slugs: string[]): TopicLink[] {
 }
 
 /** The tags readers see that are a topic's own: a direction's or a form's, and the tag cards show for a company (never its subject tag). */
-const TAG_TOPIC = new Map(TOPICS.flatMap((t) => {
-  const shown = t.entityId ? [ENTITIES[t.entityId]?.displayTag ?? null] : t.tags;
-  return shown.flatMap((tag) => (tag ? [[tag, t.slug] as const] : []));
-}));
-
-/** Of `tags`, each that is a topic's own, with that topic's slug: the topic's page covers what the tag names. */
+/** Map visible topic tags only when the article also passes that topic's company and industry scope. */
 export function tagTopics(tags: string[]): Record<string, string> {
-  return Object.fromEntries(tags.flatMap((tag) => {
-    const slug = TAG_TOPIC.get(tag);
-    return slug ? [[tag, slug]] : [];
+  const present = new Set(tags);
+  return Object.fromEntries(TOPICS.flatMap((topic) => {
+    const ownTags = topic.entityId ? [ENTITIES[topic.entityId]?.displayTag ?? null] : topic.tags;
+    const subjectMatches = !topic.entityId || present.has(`entity:${topic.entityId}`);
+    const scopeMatches = topic.scopeTags.length === 0 || topic.scopeTags.some((tag) => present.has(tag));
+    if (!subjectMatches || !scopeMatches) return [];
+    return ownTags.filter((tag): tag is string => !!tag && present.has(tag)).map((tag) => [tag, topic.slug] as const);
   }));
 }
 
 /** Stable browse links in the same order as the topic directory, without its counts or modules. */
 export function topicBrowseLinks() {
-  return TOPICS.map(({ slug, name, group }) => ({ slug, name, group }));
+  return VISIBLE_TOPICS.map(({ slug, name, group }) => ({ slug, name, group }));
 }
 
 /** One membership rule for topic discovery and a single topic's page and count. */
-function topicMatch(tags: ReturnType<typeof sql>, pattern: ReturnType<typeof sql>) {
-  return sql`p.tags && ${tags} AND (${pattern} IS NULL OR p.title ~* ${pattern} OR coalesce(p.original_title, '') ~* ${pattern}
-    OR (SELECT count(*) FROM unnest(p.tags) AS e(tag) WHERE e.tag LIKE 'entity:%') = 1)`;
+function topicMatch(tags: ReturnType<typeof sql>, pattern: ReturnType<typeof sql>, scopeTags: ReturnType<typeof sql>) {
+  return sql`p.tags && ${tags}
+    AND (${pattern} IS NULL OR p.title ~* ${pattern} OR coalesce(p.original_title, '') ~* ${pattern}
+      OR (SELECT count(*) FROM unnest(p.tags) AS e(tag) WHERE e.tag LIKE 'entity:%') = 1)
+    AND (cardinality(${scopeTags}) = 0 OR p.tags && ${scopeTags})`;
 }
 
 /**
@@ -108,17 +125,17 @@ function topicMatch(tags: ReturnType<typeof sql>, pattern: ReturnType<typeof sql
  * title names it or it is the report's only subject company.
  */
 export function topicMembership(topics: Topic[] = TOPICS) {
-  const rows = topics.map((t) => ({ slug: t.slug, tags: t.tags, pattern: t.pattern, position: position(t.slug) }));
+  const rows = topics.map((t) => ({ slug: t.slug, tags: t.tags, pattern: t.pattern, scopeTags: t.scopeTags, position: position(t.slug) }));
   return sql`ARRAY(
-    SELECT t.slug FROM jsonb_to_recordset(${sql.json(rows)}::jsonb) AS t(slug text, tags text[], pattern text, position int)
-    WHERE ${topicMatch(sql`t.tags`, sql`t.pattern`)}
+    SELECT t.slug FROM jsonb_to_recordset(${sql.json(rows)}::jsonb) AS t(slug text, tags text[], pattern text, scope_tags text[], position int)
+    WHERE ${topicMatch(sql`t.tags`, sql`t.pattern`, sql`t.scope_tags`)}
     ORDER BY t.position)`;
 }
 
 /** Report `p` is in topic `t`; the tag overlap comes first, for the tags index. */
 function inTopic(t: Topic) {
   const pattern: ReturnType<typeof sql> = t.pattern === null ? sql`NULL::text` : sql`${t.pattern}::text`;
-  return topicMatch(sql`${t.tags}::text[]`, pattern);
+  return topicMatch(sql`${t.tags}::text[]`, pattern, sql`${t.scopeTags}::text[]`);
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -180,8 +197,10 @@ interface SeatRow {
 
 interface TopicIndex {
   at: Date;
-  /** Each topic's reports, newest first. */
+  /** Each topic's selected reports, newest first. */
   bySlug: Map<string, TopicMember[]>;
+  /** Every publicly listed report in each visible topic, selected or not. */
+  candidateCounts: Map<string, number>;
   /** What each module's part of the topic pages computed with the index, by the module's name. */
   modules: Map<string, unknown>;
 }
@@ -216,12 +235,23 @@ async function readSeats(now: Date, ids?: string[], topics: Topic[] = TOPICS): P
   }));
 }
 
+async function readCandidateCounts(now: Date): Promise<Map<string, number>> {
+  const rows = await sql<{ slug: string; count: number }[]>`
+    SELECT matched.slug, count(DISTINCT p.article_id)::int AS count
+    FROM publications p
+    CROSS JOIN LATERAL unnest(${topicMembership(TOPICS)}) AS matched(slug)
+    WHERE ${listedCondition(now)}
+    GROUP BY matched.slug`;
+  return new Map(rows.map((row) => [row.slug, row.count]));
+}
+
 async function readIndex(now: Date): Promise<TopicIndex> {
-  const members = (await readSeats(now)).filter((seat) => seat.topics.length > 0);
+  const [seated, candidateCounts] = await Promise.all([readSeats(now), readCandidateCounts(now)]);
+  const members = seated.filter((seat) => seat.topics.length > 0);
   const bySlug = new Map(TOPICS.map((t) => [t.slug, [] as TopicMember[]]));
   for (const seat of members) for (const slug of seat.topics) bySlug.get(slug)?.push(seat);
   const parts = serverModules().flatMap((m) => (m.topics?.page?.index ? [{ name: m.name, index: m.topics.page.index }] : []));
-  return { at: now, bySlug, modules: new Map(await Promise.all(parts.map(async (p) => [p.name, await p.index(members, now)] as const))) };
+  return { at: now, bySlug, candidateCounts, modules: new Map(await Promise.all(parts.map(async (p) => [p.name, await p.index(members, now)] as const))) };
 }
 
 const indexCache = cached(() => readIndex(new Date()), { freshMs: 60_000, maxStaleMs: 60_000 });
@@ -265,7 +295,7 @@ async function currentSeats(ids: string[], now: Date, topics: Topic[] = TOPICS):
   return new Map((await readSeats(now, ids, topics)).map((s) => [s.id, s]));
 }
 
-function summarize(t: Topic, seats: TopicMember[], now: Date, brands: Map<string, Brand>, live: Map<string, TopicMember>): TopicSummary {
+function summarize(t: Topic, seats: TopicMember[], now: Date, brands: Map<string, Brand>, live: Map<string, TopicMember>, candidateCount: number): TopicSummary {
   const recent = recentCount(seats, now);
   const latest = seats.slice(0, LATEST_CANDIDATES).map((s) => live.get(s.id)).find((s) => s?.topics.includes(t.slug));
   return {
@@ -273,10 +303,12 @@ function summarize(t: Topic, seats: TopicMember[], now: Date, brands: Map<string
     name: t.name,
     group: t.group,
     definition: t.definition,
+    visible: t.visible,
     brand: brands.get(t.slug) ?? null,
     total: seats.length,
+    candidateCount,
     recent,
-    indexable: isIndexable(seats.length, recent),
+    indexable: t.visible && isIndexable(seats.length, recent),
     latest: latest ? { title: latest.title, at: latest.at.toISOString() } : null,
   };
 }
@@ -284,7 +316,10 @@ function summarize(t: Topic, seats: TopicMember[], now: Date, brands: Map<string
 export async function listTopicSummaries(): Promise<TopicsResponse> {
   const [index, brands] = await Promise.all([topicIndex(), companyBrands()]);
   const live = await currentSeats(TOPICS.flatMap((t) => index.bySlug.get(t.slug)!.slice(0, LATEST_CANDIDATES).map((s) => s.id)), new Date());
-  return { groups: TOPIC_GROUPS, topics: TOPICS.map((t) => summarize(t, index.bySlug.get(t.slug)!, index.at, brands, live)) };
+  return {
+    groups: TOPIC_GROUPS,
+    topics: TOPICS.map((t) => summarize(t, index.bySlug.get(t.slug)!, index.at, brands, live, index.candidateCounts.get(t.slug) ?? 0)),
+  };
 }
 
 export interface TopicCount {
@@ -295,11 +330,11 @@ export interface TopicCount {
   revision?: string;
 }
 
-/** For discovery: every topic's pages and their current content identity. */
+/** For discovery: visible topic pages and their current content identity. Hidden legacy slugs stay directly addressable. */
 export async function topicPageCounts(now?: Date, revisions = false): Promise<TopicCount[]> {
   const index = await topicIndex(now);
   const brands = revisions ? await companyBrands() : null;
-  return TOPICS.map((t) => {
+  return VISIBLE_TOPICS.map((t) => {
     const seats = index.bySlug.get(t.slug)!;
     let revision: string | undefined;
     if (revisions) {
@@ -313,7 +348,7 @@ export async function topicPageCounts(now?: Date, revisions = false): Promise<To
     return {
       slug: t.slug,
       pages: Math.max(1, Math.ceil(seats.length / TOPIC_PAGE_SIZE)),
-      indexable: isIndexable(seats.length, recentCount(seats, index.at)),
+      indexable: t.visible && isIndexable(seats.length, recentCount(seats, index.at)),
       ...(revision ? { revision } : {}),
     };
   });
@@ -358,7 +393,7 @@ export async function loadTopicPage(slug: string, page: number, now?: Date): Pro
   ]);
   const groupName = TOPIC_GROUPS.find((g) => g.key === topic.group)?.name ?? "";
   return {
-    topic: { ...summarize(topic, seats, index.at, brands, live), groupName, poolTotal: pool },
+    topic: { ...summarize(topic, seats, index.at, brands, live, index.candidateCounts.get(topic.slug) ?? pool), groupName, poolTotal: pool },
     modules: Object.fromEntries(parts.map((part) => [part.name, part.part(live)])),
     items: rows.map(toFeedItemSummary),
     page,

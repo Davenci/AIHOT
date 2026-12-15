@@ -31,28 +31,203 @@
       "name": "Figure AI",
       "group": "company",
       "entityId": "figure",
-      "definition": "Figure AI 的人形机器人、自动化部署和具身模型进展。"
+      "definition": "Figure AI 的人形机器人、自动化部署和具身模型进展。",
+      "scopeTags": [
+        "VLA",
+        "自动驾驶",
+        "世界模型",
+        "具身数据",
+        "强化学习",
+        "模仿学习",
+        "人形机器人",
+        "导航",
+        "机器人操作",
+        "具身智能",
+        "数据/训练",
+        "部署/工程",
+        "开源生态",
+        "安全/对齐",
+        "多模态",
+        "产业",
+        "行业动态",
+        "产品更新",
+        "模型发布",
+        "政策/监管"
+      ]
     },
     {
       "slug": "unitree",
       "name": "宇树 Unitree",
       "group": "company",
       "entityId": "unitree",
-      "definition": "宇树 Unitree 的人形机器人、四足机器人和产品落地动态。"
+      "definition": "宇树 Unitree 的人形机器人、四足机器人和产品落地动态。",
+      "scopeTags": [
+        "VLA",
+        "自动驾驶",
+        "世界模型",
+        "具身数据",
+        "强化学习",
+        "模仿学习",
+        "人形机器人",
+        "导航",
+        "机器人操作",
+        "具身智能",
+        "数据/训练",
+        "部署/工程",
+        "开源生态",
+        "安全/对齐",
+        "多模态",
+        "产业",
+        "行业动态",
+        "产品更新",
+        "模型发布",
+        "政策/监管"
+      ]
     },
     {
       "slug": "physical-intelligence",
       "name": "Physical Intelligence",
       "group": "company",
       "entityId": "physical-intelligence",
-      "definition": "Physical Intelligence 的 VLA、π0 系列和机器人通用策略研究。"
+      "definition": "Physical Intelligence 的 VLA、π0 系列和机器人通用策略研究。",
+      "scopeTags": [
+        "VLA",
+        "自动驾驶",
+        "世界模型",
+        "具身数据",
+        "强化学习",
+        "模仿学习",
+        "人形机器人",
+        "导航",
+        "机器人操作",
+        "具身智能",
+        "数据/训练",
+        "部署/工程",
+        "开源生态",
+        "安全/对齐",
+        "多模态",
+        "产业",
+        "行业动态",
+        "产品更新",
+        "模型发布",
+        "政策/监管"
+      ]
+    },
+    {
+      "slug": "1x",
+      "name": "1X Technologies",
+      "group": "company",
+      "entityId": "1x",
+      "scopeTags": [
+        "VLA",
+        "自动驾驶",
+        "世界模型",
+        "具身数据",
+        "强化学习",
+        "模仿学习",
+        "人形机器人",
+        "导航",
+        "机器人操作",
+        "具身智能",
+        "数据/训练",
+        "部署/工程",
+        "开源生态",
+        "安全/对齐",
+        "多模态",
+        "产业",
+        "行业动态",
+        "产品更新",
+        "模型发布",
+        "政策/监管"
+      ],
+      "definition": "1X Technologies 的人形机器人、具身模型、家庭/商业部署与经营进展。"
+    },
+    {
+      "slug": "boston-dynamics",
+      "name": "Boston Dynamics",
+      "group": "company",
+      "entityId": "boston-dynamics",
+      "scopeTags": [
+        "VLA",
+        "自动驾驶",
+        "世界模型",
+        "具身数据",
+        "强化学习",
+        "模仿学习",
+        "人形机器人",
+        "导航",
+        "机器人操作",
+        "具身智能",
+        "数据/训练",
+        "部署/工程",
+        "开源生态",
+        "安全/对齐",
+        "多模态",
+        "产业",
+        "行业动态",
+        "产品更新",
+        "模型发布",
+        "政策/监管"
+      ],
+      "definition": "Boston Dynamics 的 Atlas、Spot 等机器人产品、技术研究与商业部署。"
+    },
+    {
+      "slug": "agility",
+      "name": "Agility Robotics",
+      "group": "company",
+      "entityId": "agility",
+      "scopeTags": [
+        "VLA",
+        "自动驾驶",
+        "世界模型",
+        "具身数据",
+        "强化学习",
+        "模仿学习",
+        "人形机器人",
+        "导航",
+        "机器人操作",
+        "具身智能",
+        "数据/训练",
+        "部署/工程",
+        "开源生态",
+        "安全/对齐",
+        "多模态",
+        "产业",
+        "行业动态",
+        "产品更新",
+        "模型发布",
+        "政策/监管"
+      ],
+      "definition": "Agility Robotics 的 Digit 人形机器人、仓储部署、量产与公司经营进展。"
     },
     {
       "slug": "waymo",
       "name": "Waymo",
       "group": "company",
       "entityId": "waymo",
-      "definition": "Waymo 的自动驾驶系统、无人车运营和安全研究。"
+      "definition": "Waymo 的自动驾驶系统、无人车运营和安全研究。",
+      "scopeTags": [
+        "VLA",
+        "自动驾驶",
+        "世界模型",
+        "具身数据",
+        "强化学习",
+        "模仿学习",
+        "人形机器人",
+        "导航",
+        "机器人操作",
+        "具身智能",
+        "数据/训练",
+        "部署/工程",
+        "开源生态",
+        "安全/对齐",
+        "多模态",
+        "产业",
+        "行业动态",
+        "产品更新",
+        "模型发布",
+        "政策/监管"
+      ]
     },
     {
       "slug": "nvidia",
@@ -66,7 +241,29 @@
       "name": "Tesla / Optimus / FSD",
       "group": "company",
       "entityId": "tesla",
-      "definition": "Tesla 的 Optimus、人形机器人、FSD 和自动驾驶进展。"
+      "definition": "Tesla 的 Optimus、人形机器人、FSD 和自动驾驶进展。",
+      "scopeTags": [
+        "VLA",
+        "自动驾驶",
+        "世界模型",
+        "具身数据",
+        "强化学习",
+        "模仿学习",
+        "人形机器人",
+        "导航",
+        "机器人操作",
+        "具身智能",
+        "数据/训练",
+        "部署/工程",
+        "开源生态",
+        "安全/对齐",
+        "多模态",
+        "产业",
+        "行业动态",
+        "产品更新",
+        "模型发布",
+        "政策/监管"
+      ]
     },
     {
       "slug": "vla",
@@ -136,7 +333,7 @@
       "name": "OpenAI / ChatGPT",
       "group": "company",
       "entityId": "openai",
-      "definition": "OpenAI 的 GPT 系列模型、ChatGPT 与 Sora 产品更新，以及公司战略与人事变化。"
+      "definition": "OpenAI 的机器人研究、具身策略、真实世界操作与相关基础模型进展。"
     },
     {
       "slug": "anthropic",
@@ -153,7 +350,7 @@
       "aliases": [
         "DeepMind"
       ],
-      "definition": "Google 与 DeepMind 的 Gemini 模型、Veo 视频生成、前沿研究与各条产品线的 AI 更新。"
+      "definition": "Google DeepMind 与 Google Research 的机器人基础模型、VLA、世界模型和自动驾驶研究与应用。"
     },
     {
       "slug": "deepseek",
@@ -212,14 +409,14 @@
       "name": "Microsoft / Copilot",
       "group": "company",
       "entityId": "microsoft",
-      "definition": "微软的 Copilot 系列产品、Azure AI 云服务，以及与 OpenAI 的合作动向。"
+      "definition": "Microsoft Research 等团队的机器人、具身智能、自动驾驶和具身数据研究与开源成果。"
     },
     {
       "slug": "hugging-face",
       "name": "Hugging Face",
       "group": "company",
       "entityId": "hugging-face",
-      "definition": "Hugging Face 社区的热门开源模型、数据集、工具与榜单变化。"
+      "definition": "Hugging Face 社区的具身机器人模型、数据集、工具与可复现实验。"
     },
     {
       "slug": "cursor",
@@ -435,6 +632,38 @@
         "政策/监管"
       ],
       "definition": "AI 相关的政策法规与政府监管：立法进展、出口管制与全球治理。"
+    },
+    {
+      "slug": "cybersecurity",
+      "name": "网络安全",
+      "group": "field",
+      "tags": [
+        "网络安全"
+      ],
+      "definition": "漏洞披露、攻击事件、数据泄露、防护技术、供应链安全与安全研究，关注可验证影响和处置。"
+    },
+    {
+      "slug": "chips-compute",
+      "name": "芯片与算力",
+      "group": "field",
+      "tags": [
+        "芯片"
+      ],
+      "definition": "AI 芯片、加速器、算力基础设施与重要半导体技术进展。"
+    },
+    {
+      "slug": "cloud-infrastructure",
+      "name": "云与基础设施",
+      "group": "field",
+      "tags": [
+        "云计算",
+        "数据库",
+        "部署/工程"
+      ],
+      "definition": "云平台、数据系统、开发基础设施、推理部署和重要互联网服务的工程变化。"
     }
-  ]
+  ],
+  "hiddenTopics": [],
+  "companyScopeTags": [],
+  "genreScopeTags": []
 }

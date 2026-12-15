@@ -1,5 +1,6 @@
 // Public read layer, item level. Every exit (site API, v1, RSS, MCP, sitemap) reads
 // items through these columns and views; which rows are public is decided by scope.ts.
+import type { PaperAttribution } from "@aihot/contracts/papers";
 import { CATEGORY_KEYS, toPublicApiCategory, type CategoryKey, type ChannelKey, type PublicApiCategoryKey } from "@aihot/contracts/taxonomy";
 import { STORY_INDEX_MIN_REPORTS, type FeedItemSummary, type ItemSummary, type MediaView, type XPostView } from "@aihot/contracts/site";
 import { POLICY } from "@aihot/site";
@@ -8,10 +9,13 @@ import { isChineseText } from "../lib/text.ts";
 import { isEmptyOrLinkOnly, withXArticle } from "../content/posts.ts";
 import { proxiedImage, proxiedImageSet } from "../media/imgproxy.ts";
 import { sourceOwnsPost } from "../sources/account.ts";
+import { paperPublisher } from "./paper-publisher.ts";
+import { attributePaperCopy } from "./paper-credit.ts";
 import { displayTags, publicSourceName } from "./rules.ts";
 import { foldableSelectionCondition, seatedCondition, storyReportCondition } from "./scope.ts";
 
 export interface ItemRow {
+  paper_attribution?: PaperAttribution | null;
   id: string;
   title: string;
   original_title: string | null;
@@ -57,7 +61,7 @@ export const ITEM_COLUMNS = sql`
   p.body_mode, p.suppress_original, p.indexable, p.fact_id, s.name AS source_name, s.participation_mode AS source_mode,
   CASE WHEN NOT p.suppress_original THEN a.x_post END AS x_post,
   CASE WHEN p.body_mode = 'full' AND NOT p.suppress_original THEN a.x_article - 'html' END AS x_article,
-  a.author, a.language,
+  a.author, a.language, CASE WHEN NOT p.suppress_original THEN a.raw->'paperAttribution' END AS paper_attribution,
   CASE WHEN NOT p.suppress_original AND s.kind = 'x_search' AND ${sourceOwnsPost(sql`s.config`, sql`a.x_post->>'handle'`)} THEN s.icon_url END AS author_avatar_url,
   st.public_id::text AS story_public_id, st.title AS story_title,
   CASE WHEN p.channel = 'x' AND NOT p.suppress_original THEN tr.body_text END AS zh_text,
@@ -196,14 +200,17 @@ export function eventPageCondition(now: Date) {
 
 /** The shared public article; its X post is added as each answer shows it. */
 export function toItemSummary(row: ItemRow): ItemSummary {
+  const copy = row.category === "paper" ? attributePaperCopy({ title: row.title, summary: row.summary }, row.paper_attribution) : row;
   return {
     id: row.id,
-    title: row.title,
+    title: copy.title,
     originalTitle: row.original_title,
-    summary: row.summary,
+    summary: copy.summary,
     reason: row.selected ? row.reason : null,
     source: { name: publicSourceName(row.source_name) },
     links: { original: row.url },
+    paperAttribution: row.paper_attribution ?? null,
+    paperPublisher: row.category === "paper" ? paperPublisher(row.url) : null,
     publishedAt: row.published_at?.toISOString() ?? null,
     discoveredAt: row.discovered_at.toISOString(),
     timelineAt: row.timeline_at.toISOString(),
@@ -222,7 +229,7 @@ export function toFeedItemSummary(row: ItemRow): FeedItemSummary {
   const x = showsPost(row) ? xView(row, true) : null;
   return {
     id: item.id, title: item.title, summary: item.summary ?? (x?.text || null), reason: item.reason,
-    source: item.source, publishedAt: item.publishedAt, timelineAt: item.timelineAt,
+    source: item.source, links: item.links, paperAttribution: item.paperAttribution, paperPublisher: item.paperPublisher, publishedAt: item.publishedAt, timelineAt: item.timelineAt,
     category: item.category, tags: item.tags, score: item.score, selected: item.selected, channel: item.channel,
     x: x ? {
       authorName: x.authorName, handle: x.handle, avatarUrl: x.avatarUrl,

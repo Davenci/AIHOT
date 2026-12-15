@@ -2,6 +2,7 @@ import { useLoaderData } from "react-router";
 import type { Route } from "./+types/hot";
 import { IntentLink } from "../components/ui/IntentLink";
 import type { HotEntryView, HotResponse } from "@aihot/contracts/site";
+import { HotCandidates } from "../features/hot/HotCandidates";
 import { beijingDate } from "@aihot/contracts/time";
 import { shortAddresses } from "@aihot/contracts/addresses";
 import { SEO_TITLES, subjectAfter, withSubject } from "@aihot/site";
@@ -38,7 +39,7 @@ export function meta({ loaderData }: Route.MetaArgs) {
     : "";
   return pageMeta({
     title: SEO_TITLES.hot,
-    description: `${lead}${subjectAfter("过去 48 小时", "圈")}讨论最多的 10 个事件：热度、走势，以及都有谁在报道。`,
+    description: `${lead}${withSubject("热点榜")}优先展示已接入信源中可核验的事件热度；信号不足时列出单独标注的当日候选补位，不代表全网热度。`,
     path: "/hot",
     image: "/og/pages/hot.png",
     jsonLd: entries.length ? archiveLd("/hot", SEO_TITLES.hot, entries.map((e) => ({ path: `/story/${e.story.publicId}`, name: e.story.title }))) : undefined,
@@ -259,7 +260,7 @@ export default function HotPage() {
         large
         sub={
           <>
-            过去 {hot.windowHours}{`${subjectAfter(" 小时", "圈")}讨论最多的 `}{hot.entries.length || 10} 件事
+            过去 {hot.windowHours}{`${subjectAfter(" 小时", "圈")}真实热度榜 `}{hot.entries.length} 件{hot.candidates.length ? ` · 另有 ${hot.candidates.length} 条当日候选补位` : ""}
             {hot.computedAt && (
               <>
                 {" · "}
@@ -281,22 +282,24 @@ export default function HotPage() {
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-hot opacity-30" />
               <span className="relative inline-flex size-2 rounded-full bg-hot" />
             </span>
-            实时热度
+            {hot.entries.length ? "实时热度" : "当日候选补位"}
           </div>
           <h1 className="mt-1.5 text-[24px] font-bold leading-[1.3] tracking-[-0.01em] text-ink lg:text-[26px]">{withSubject("热点榜")}</h1>
-          <p className="mt-1.5 text-[13.5px] text-ink-3">过去 {hot.windowHours}{` 小时，${withSubject("圈")}讨论最多的 `}{hot.entries.length || 10} 件事</p>
+          <p className="mt-1.5 text-[13.5px] text-ink-3">过去 {hot.windowHours} 小时真实多源热度事件 {hot.entries.length} 件{hot.candidates.length ? `；另有 ${hot.candidates.length} 条当日热点候选` : ""}</p>
         </div>
         {hot.computedAt && (
           <p className="text-[12px] text-ink-4">
-            <span className="num">{monthDayTime(hot.computedAt)}</span> 更新 · 按讨论热度排序
+            <span className="num">{monthDayTime(hot.computedAt)}</span> 更新 · 按已接入信源信号排序
           </p>
         )}
       </header>
 
       {!lead ? (
-        <div className="card rounded-sheet">
-          <EmptyState title="暂时没有热点">还没有足够多来源共同讨论的事件。</EmptyState>
-        </div>
+        hot.candidates.length === 0 ? (
+          <div className="card rounded-sheet">
+            <EmptyState title="暂时没有热点">过去 48 小时还没有可公开核验的活跃事件或当日候选。</EmptyState>
+          </div>
+        ) : null
       ) : (
         <>
           <section aria-label="热度前三" className="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:gap-4">
@@ -327,6 +330,7 @@ export default function HotPage() {
           )}
         </>
       )}
+      <HotCandidates items={hot.candidates} target={hot.candidateTarget} shortfall={hot.candidateShortfall} />
 
       <details id="hot-method" className="disclosure group/method mt-8 scroll-mt-[calc(var(--bar-h)+16px)] text-[12px] text-ink-4">
         <summary className="flex items-center gap-1.5 py-1 transition-colors hover:text-ink-2">
@@ -339,8 +343,8 @@ export default function HotPage() {
           </span>
         </summary>
         <div className="max-w-[760px] space-y-2 pb-2 pl-[21px] pt-2 leading-[1.75] text-ink-3">
-          <p>热度看的是有多少账号和机构在讨论同一件事：同一家重复发只算一次，越近的讨论分量越重，每过 24 小时减半。它反映讨论有多热闹，不代表报道质量。</p>
-          <p>榜单只看过去 48 小时。走势只拿同一批一直在看的来源比较，反映的是我们看得到的范围，不代表全网人数；没有可比的历史时，不画走势线。</p>
+          <p>热度按已接入信源中有多少独立账号和机构提到同一件事计算：同一家重复发只算一次，越近的信号分量越重，每过 24 小时减半。单一来源支持的事件也会展示，卡片会标明参与者和来源数量。</p>
+          <p>榜单只看过去 48 小时。走势只拿同一批一直在看的来源比较；它反映已接入信源的范围，不代表全网热度，也不代表报道质量。没有可比的历史时，不画走势线。</p>
           <p>
             来源名单只列能公开阅读的报道；参与讨论的还有一些不在名单里展示的账号和机构。同一家机构在不同平台发帖合并算一家，所以参与者可能比来源还少。点进事件，可以看各方的报道和观点。
           </p>

@@ -150,9 +150,11 @@ function Coverage({ c }: { c: ReportCitation }) {
 function Story({ c, slot, dated, className = "" }: { c: ReportCitation; slot: string; dated: boolean; className?: string }) {
   return (
     <article id={anchorOf(c) ?? undefined} className={`flex min-w-0 scroll-mt-[calc(var(--bar-h)+1.5rem)] flex-col py-6 ${className}`}>
-      <div className="flex items-center gap-2 text-[12px] text-ink-3">
+      <div className="flex flex-wrap items-center gap-2 text-[12px] text-ink-3">
         <Source c={c} />
         {c.available && <Coverage c={c} />}
+        {c.newCandidate && <Badge title="这是当期窗口内新增、补入日报栏目展示的内容；标注不会改变其原有精选状态">当日新增候选</Badge>}
+        {c.review && !c.newCandidate && <Badge title="这是一篇往期内容，不代表日报当天发生了新事件">{c.reviewCandidate ? "历史候选" : "历史回顾"}</Badge>}
         {dated && c.publishedAt && <span className="num ml-auto shrink-0 text-ink-4">{shortDay(c.publishedAt)}</span>}
       </div>
       {c.available ? (
@@ -203,6 +205,12 @@ interface Page {
   id: string;
   label: string;
   summary: string | null;
+  totalCount: number;
+  currentCount: number;
+  reviewCount: number;
+  additionCount: number;
+  targetCount?: number;
+  shortfall?: number;
   items: ReportCitation[];
 }
 
@@ -237,19 +245,27 @@ function Prose({ slot, text }: { slot: string; text: string }) {
 function pagesOf(report: ReportDetail, leadStory: ReportCitation | null): Page[] {
   const seen = new Set<string>(leadStory ? [keyOf(leadStory)] : []);
   return report.sections
-    .map((s, i) => ({
-      id: `s-${i + 1}`,
-      label: s.label,
-      summary: s.summary,
-      items: s.items
-        .filter((c) => {
-          const k = keyOf(c);
-          if (seen.has(k)) return false;
-          seen.add(k);
-          return true;
-        }),
-    }))
-    .filter((p) => p.items.length > 0);
+    .map((s, i) => {
+      const items = s.items.filter((c) => {
+        const k = keyOf(c);
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+      return {
+        id: `s-${i + 1}`,
+        label: s.label,
+        summary: s.summary,
+        totalCount: items.filter((c) => c.available).length,
+        currentCount: items.filter((c) => c.available && !c.review).length,
+        reviewCount: items.filter((c) => c.available && c.review && !c.newCandidate).length,
+        additionCount: items.filter((c) => c.available && c.newCandidate).length,
+        targetCount: s.targetCount,
+        shortfall: s.shortfall,
+        items,
+      };
+    })
+    .filter((p) => p.items.length > 0 || (report.kind === "daily" && (p.shortfall ?? 0) > 0));
 }
 
 /**
@@ -297,10 +313,10 @@ function FrontPage({ report, pages, leadStory, count }: { report: ReportDetail; 
   const wide = !cover?.width || !cover.height || cover.width / cover.height >= 1.25;
   const title = report.lead?.title ?? leadStory?.title ?? headline(report.kind, report.key, count);
   const dek = dekOf(report, leadStory);
-  const highlights = report.highlights.filter((h) => !leadStory || keyOf(h) !== keyOf(leadStory)).slice(0, 3);
+  const highlights = report.highlights.filter((h) => !leadStory || keyOf(h) !== keyOf(leadStory)).slice(0, 5);
   const inPage = new Set(pages.flatMap((p) => p.items.map((c) => c.itemId)).filter(Boolean));
   const period = daily ? "今日" : report.kind === "weekly" ? "本周" : "本月";
-  const index = [...pages.map((p) => ({ id: p.id, label: p.label, n: `${p.items.length} 件` })), ...(report.flashes.length > 0 ? [{ id: "s-flash", label: "快讯", n: `${report.flashes.length} 条` }] : [])];
+  const index = [...pages.map((p) => ({ id: p.id, label: p.label, n: daily && p.targetCount !== undefined ? p.totalCount + "/" + p.targetCount + " 条" : p.items.length + " 件" })), ...(report.flashes.length > 0 ? [{ id: "s-flash", label: "快讯", n: `${report.flashes.length} 条` }] : [])];
 
   return (
     <section aria-label="头版" className="grid @[880px]:grid-cols-[minmax(0,1fr)_300px] @[1040px]:grid-cols-[minmax(0,1fr)_340px]">
@@ -479,7 +495,7 @@ export function reportOutline(report: ReportDetail): OutlineEntry[] {
   if (pages.length === 0 && report.flashes.length === 0) return [];
   return [
     { id: "report-start", text: "头版", level: 2, mark: "" },
-    ...pages.map((p, i) => ({ id: p.id, text: p.label, level: 2, mark: pad(i + 1), note: `${p.items.length} 件` })),
+    ...pages.map((p, i) => ({ id: p.id, text: p.label, level: 2, mark: pad(i + 1), note: report.kind === "daily" && p.targetCount !== undefined ? p.totalCount + "/" + p.targetCount + " 条" : p.items.length + " 件" })),
     ...(report.flashes.length > 0 ? [{ id: "s-flash", text: "快讯", level: 2, mark: pad(pages.length + 1), note: `${report.flashes.length} 条` }] : []),
   ];
 }
@@ -514,13 +530,19 @@ export function ReportPaper({ report, index }: { report: ReportDetail; index: Re
 
       {pages.map((p, i) => (
         <SectionPage key={p.id} id={p.id} no={i + 1} label={p.label}>
+          {daily && p.targetCount !== undefined && (
+            <p className="border-b border-line py-3 text-[13px] text-ink-4">
+              {p.currentCount} 条精选 · {p.additionCount} 条当日新增候选 · {p.reviewCount} 条历史回顾 · 展出 {p.totalCount}/{p.targetCount} 条
+              {p.shortfall && p.shortfall > 0 ? "；可用回顾不足，还缺 " + p.shortfall + " 条。" : ""}
+            </p>
+          )}
           {p.summary && (
             <p className="border-b border-line py-5 text-[15.5px] leading-[1.9] text-ink-2 @[560px]:text-justify">
               <span className="mr-2 font-semibold text-accent">本版导读</span>
               <Prose slot={`page:${p.id}`} text={p.summary} />
             </p>
           )}
-          <Rows items={p.items}>{(c, cell) => <Story key={`${p.id}-${keyOf(c)}`} c={c} slot={`story:${p.id}:${keyOf(c)}`} dated={!daily} className={cell} />}</Rows>
+          <Rows items={p.items}>{(c, cell) => <Story key={`${p.id}-${keyOf(c)}`} c={c} slot={`story:${p.id}:${keyOf(c)}`} dated={!daily || !!c.review || !!c.newCandidate} className={cell} />}</Rows>
         </SectionPage>
       ))}
 

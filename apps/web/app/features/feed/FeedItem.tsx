@@ -14,6 +14,8 @@ import { ScoreLabel } from "../../components/ui/Score";
 import { beijingTime } from "@aihot/contracts/time";
 import { MediaThumbs, SourceLine, StarButton, readTone } from "./parts";
 import { GroupButton, GroupSources } from "./ReadingGroup";
+import { PaperCredit } from "../item/PaperCredit";
+import { OriginalLink } from "../item/OriginalLink";
 import { QuotedLine } from "../item/QuotedPost";
 import { rememberPreview } from "../item/preview";
 
@@ -82,6 +84,8 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
         </>
       )}
 
+      {(item.category === "paper" || item.paperAttribution) && <PaperCredit attribution={item.paperAttribution} publisher={item.paperPublisher} />}
+
       {isX && item.x!.media.length > 0 && <MediaThumbs media={item.x!.media} className="mt-2.5" />}
       {isX && item.x!.quoted?.text && <QuotedLine quoted={item.x!.quoted} />}
 
@@ -119,6 +123,8 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
           <p className="line-clamp-1 text-[13px] leading-[1.65] text-note lg:line-clamp-none lg:leading-[1.75]">{`${ITEM_COPY.reasonLabel}：`}{item.reason}</p>
         </div>
       )}
+
+      <div className="relative z-10 mt-3"><OriginalLink href={item.links.original} /></div>
 
       {/* Phones: duplicate reports open in a sheet. */}
       {group && showSources && <GroupButton group={group} filters={filters} parentId={item.id} />}

@@ -169,7 +169,7 @@ export async function candidates(start: Date, end: Date): Promise<Candidate[]> {
 export async function periodEntries(startDate: string, endDate: string): Promise<{ entries: Candidate[]; issues: number; hasEntries: boolean }> {
   const issues = await sql<{ key: string; content: Record<string, any> }[]>`
     SELECT key, content FROM reports WHERE kind = 'daily' AND key >= ${startDate} AND key <= ${endDate} ORDER BY key`;
-  const carried = issues.flatMap((issue) => (issue.content.sections ?? []).flatMap((s: any) => (s.items ?? []).filter((it: any) => it.itemId).map((it: any) => ({
+  const carried = issues.flatMap((issue) => (issue.content.sections ?? []).flatMap((s: any) => (s.items ?? []).filter((it: any) => it.itemId && it.review !== true).map((it: any) => ({
     id: String(it.itemId),
     key: issue.key,
     sources: Number(it.sources) || 1,
@@ -201,7 +201,7 @@ export async function periodEntries(startDate: string, endDate: string): Promise
 
 /** Every report an issue cites: its entries, what is listed under them, its flashes. */
 export function citedIn(content: Record<string, any>): Array<Record<string, any>> {
-  const entries = [...(content.sections ?? []).flatMap((s: any) => s.items ?? []), ...(content.flashes ?? [])];
+  const entries = [...(content.sections ?? []).flatMap((s: any) => (s.items ?? []).filter((it: any) => it.review !== true)), ...(content.flashes ?? [])];
   return [...entries, ...entries.flatMap((e: any) => e.related ?? [])];
 }
 
@@ -257,7 +257,10 @@ export async function dailyMemory(date: string, picks = false): Promise<{ keys: 
   const keys = new Set<string>();
   const cited = new Map<string, { key: string; title: string }>();
   for (const issue of issues) {
-    for (const it of [...citedIn(issue.content), ...(picks ? issue.content.picks ?? [] : [])]) {
+    const additions = picks
+      ? (issue.content.sections ?? []).flatMap((section: any) => section.items ?? []).filter((item: any) => item.newCandidate === true)
+      : [];
+    for (const it of [...citedIn(issue.content), ...additions, ...(picks ? issue.content.picks ?? [] : [])]) {
       if (it.factId) keys.add(String(it.factId));
       if (!it.itemId) continue;
       keys.add(`a:${it.itemId}`);
@@ -316,7 +319,7 @@ async function missedFacts(start: Date, end: Date): Promise<Array<{ key: string;
 }
 
 /** The window's public reports the editors scored: none means judging did not run there, not a quiet day. */
-async function judgedReports(start: Date, end: Date): Promise<number> {
+export async function judgedReports(start: Date, end: Date): Promise<number> {
   const [row] = await sql<{ n: number }[]>`
     SELECT count(*)::int AS n FROM publications p
     WHERE ${listedCondition(end)} AND p.score IS NOT NULL AND NOT p.backfill AND p.timeline_at >= ${start} AND p.timeline_at < ${end}`;

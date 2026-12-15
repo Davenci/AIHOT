@@ -16,7 +16,8 @@
       "participation_mode": "editorial",
       "interval_minutes": 120,
       "tags": [
-        "官方"
+        "官方",
+        "信源组:官方一手"
       ],
       "site_fulltext": false,
       "syndicate_fulltext": false
@@ -36,7 +37,8 @@
       "participation_mode": "editorial",
       "interval_minutes": 120,
       "tags": [
-        "官方"
+        "官方",
+        "信源组:官方一手"
       ],
       "site_fulltext": false,
       "syndicate_fulltext": false
@@ -57,7 +59,8 @@
       "interval_minutes": 120,
       "tags": [
         "官方",
-        "研究"
+        "研究",
+        "信源组:官方一手"
       ],
       "site_fulltext": false,
       "syndicate_fulltext": false
@@ -78,7 +81,8 @@
       "interval_minutes": 120,
       "tags": [
         "官方",
-        "开源"
+        "开源",
+        "信源组:官方一手"
       ],
       "site_fulltext": false,
       "syndicate_fulltext": false
@@ -99,7 +103,8 @@
       "interval_minutes": 120,
       "tags": [
         "官方",
-        "研究"
+        "研究",
+        "信源组:官方一手"
       ],
       "site_fulltext": false,
       "syndicate_fulltext": false
@@ -119,7 +124,8 @@
       "participation_mode": "editorial",
       "interval_minutes": 120,
       "tags": [
-        "官方"
+        "官方",
+        "信源组:官方一手"
       ],
       "site_fulltext": false,
       "syndicate_fulltext": false
@@ -140,7 +146,8 @@
       "interval_minutes": 120,
       "tags": [
         "官方",
-        "教程"
+        "教程",
+        "信源组:官方一手"
       ],
       "site_fulltext": false,
       "syndicate_fulltext": false
@@ -160,7 +167,8 @@
       "participation_mode": "editorial",
       "interval_minutes": 120,
       "tags": [
-        "官方"
+        "官方",
+        "信源组:开发者社区"
       ],
       "site_fulltext": false,
       "syndicate_fulltext": false
@@ -180,7 +188,8 @@
       "participation_mode": "editorial",
       "interval_minutes": 120,
       "tags": [
-        "官方"
+        "官方",
+        "信源组:官方一手"
       ],
       "site_fulltext": false,
       "syndicate_fulltext": false
@@ -200,7 +209,8 @@
       "participation_mode": "editorial",
       "interval_minutes": 180,
       "tags": [
-        "研究"
+        "研究",
+        "信源组:学术科研"
       ],
       "site_fulltext": false,
       "syndicate_fulltext": false
@@ -220,7 +230,8 @@
       "participation_mode": "editorial",
       "interval_minutes": 60,
       "tags": [
-        "媒体"
+        "媒体",
+        "信源组:科技媒体"
       ],
       "site_fulltext": false,
       "syndicate_fulltext": false
@@ -240,7 +251,8 @@
       "participation_mode": "editorial",
       "interval_minutes": 60,
       "tags": [
-        "媒体"
+        "媒体",
+        "信源组:科技媒体"
       ],
       "site_fulltext": false,
       "syndicate_fulltext": false
@@ -260,7 +272,8 @@
       "participation_mode": "editorial",
       "interval_minutes": 60,
       "tags": [
-        "媒体"
+        "媒体",
+        "信源组:科技媒体"
       ],
       "site_fulltext": false,
       "syndicate_fulltext": false
@@ -280,7 +293,8 @@
       "participation_mode": "editorial",
       "interval_minutes": 120,
       "tags": [
-        "媒体"
+        "媒体",
+        "信源组:科技媒体"
       ],
       "site_fulltext": false,
       "syndicate_fulltext": false
@@ -300,7 +314,8 @@
       "participation_mode": "editorial",
       "interval_minutes": 60,
       "tags": [
-        "媒体"
+        "媒体",
+        "信源组:科技媒体"
       ],
       "site_fulltext": false,
       "syndicate_fulltext": false
@@ -320,7 +335,8 @@
       "participation_mode": "editorial",
       "interval_minutes": 120,
       "tags": [
-        "个人"
+        "个人",
+        "信源组:开发者社区"
       ],
       "site_fulltext": false,
       "syndicate_fulltext": false
@@ -341,7 +357,8 @@
       "interval_minutes": 180,
       "tags": [
         "个人",
-        "周刊"
+        "周刊",
+        "信源组:开发者社区"
       ],
       "site_fulltext": false,
       "syndicate_fulltext": false
@@ -361,7 +378,8 @@
       "participation_mode": "editorial",
       "interval_minutes": 180,
       "tags": [
-        "个人"
+        "个人",
+        "信源组:开发者社区"
       ],
       "site_fulltext": false,
       "syndicate_fulltext": false
@@ -418,7 +436,8 @@
       "tags": [
         "论文",
         "具身",
-        "机器人"
+        "机器人",
+        "信源组:学术科研"
       ]
     },
     {
@@ -490,7 +509,8 @@
       "tags": [
         "论文",
         "社区发现",
-        "具身"
+        "具身",
+        "信源组:学术科研"
       ]
     },
     {
@@ -515,7 +535,8 @@
       "tags": [
         "官方",
         "机器人",
-        "工程"
+        "工程",
+        "信源组:官方一手"
       ]
     },
     {
@@ -552,7 +573,8 @@
       "tags": [
         "官方",
         "论文",
-        "自动驾驶"
+        "自动驾驶",
+        "信源组:官方一手"
       ]
     },
     {
@@ -577,8 +599,1156 @@
       "tags": [
         "媒体",
         "机器人",
-        "产业"
+        "产业",
+        "信源组:科技媒体"
       ]
+    },
+    {
+      "id": "json-alphaxiv-embodied-papers",
+      "name": "AlphaXiv · 具身热门论文",
+      "kind": "json_list",
+      "config": {
+        "url": "https://api.alphaxiv.org/papers/v3/feed?sort=Hot&interval=30+Days&pageSize=100&pageNum=0",
+        "mode": "json_api",
+        "itemsPath": "papers",
+        "titlePaths": [
+          "title"
+        ],
+        "summaryPaths": [
+          "abstract"
+        ],
+        "authorPaths": [
+          "authors.0"
+        ],
+        "urlTemplate": "https://arxiv.org/abs/{universal_paper_id}",
+        "externalIdPath": "universal_paper_id",
+        "publishedAtPath": "first_publication_date",
+        "summaryIsBody": true,
+        "allowUrlPrefixes": [
+          "https://arxiv.org/abs/2"
+        ],
+        "ingestNoiseFilter": {
+          "dropMarkers": [
+            ""
+          ],
+          "keepIfMatches": [
+            "vision-language-action",
+            "vision language action",
+            " vla",
+            "vla ",
+            "world model",
+            "world-model",
+            "humanoid",
+            "embodied",
+            "imitation learning",
+            "robot learning",
+            "robot manipulation",
+            "robotic manipulation",
+            "dexterous",
+            "mobile manipulation",
+            "autonomous driving",
+            "self-driving",
+            "end-to-end driving",
+            "robot navigation",
+            "robotic navigation",
+            "robot dataset",
+            "demonstration data",
+            "robotics",
+            "robotic",
+            "robots",
+            "robot policy",
+            "robot control"
+          ]
+        },
+        "_aihot": {
+          "initialBackfillLimit": 4,
+          "initialBackfillMonths": 3
+        }
+      },
+      "tier": "T2",
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 60,
+      "tags": [
+        "论文",
+        "社区发现",
+        "具身",
+        "信源组:学术科研"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false,
+      "enabled": true
+    },
+    {
+      "id": "rss-mit-robotics",
+      "name": "MIT News · Robotics",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://news.mit.edu/topic/mitrobotics-rss.xml",
+        "sortByPublishedAt": true,
+        "_aihot": {
+          "initialBackfillLimit": 4,
+          "initialBackfillMonths": 3
+        }
+      },
+      "tier": "T1",
+      "owner_entity_id": "mit",
+      "participation_mode": "editorial",
+      "interval_minutes": 180,
+      "tags": [
+        "官方",
+        "研究",
+        "机器人",
+        "信源组:学术科研"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-robohub",
+      "name": "RoboHub · Robotics Research",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://robohub.org/feed/",
+        "sortByPublishedAt": true,
+        "_aihot": {
+          "initialBackfillLimit": 4,
+          "initialBackfillMonths": 3
+        }
+      },
+      "tier": "T2",
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 180,
+      "tags": [
+        "媒体",
+        "研究",
+        "方法",
+        "观点",
+        "信源组:科技媒体"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-waymo-blog",
+      "name": "Waymo Blog · 自动驾驶",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://waymo.com/blog/rss.xml",
+        "sortByPublishedAt": true,
+        "_aihot": {
+          "initialBackfillLimit": 4,
+          "initialBackfillMonths": 3
+        }
+      },
+      "tier": "T1",
+      "owner_entity_id": "waymo",
+      "participation_mode": "editorial",
+      "interval_minutes": 180,
+      "tags": [
+        "官方",
+        "自动驾驶",
+        "产业",
+        "信源组:官方一手"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "web-agibot-news",
+      "name": "智元机器人 · 官方动态",
+      "kind": "web_list",
+      "config": {
+        "url": "https://www.agibot.com.cn/",
+        "parseMode": "html",
+        "allowUrlPrefixes": [
+          "https://www.agibot.com.cn/news/company/post-"
+        ],
+        "publishedAtRegex": "(20\\d{2}[.]\\d{1,2}[.]\\d{1,2})",
+        "_aihot": {
+          "initialBackfillLimit": 4,
+          "initialBackfillMonths": 3
+        }
+      },
+      "tier": "T1",
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 180,
+      "tags": [
+        "官方",
+        "人形机器人",
+        "产品",
+        "产业",
+        "信源组:官方一手"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "web-agility-press",
+      "name": "Agility Robotics · Press Releases",
+      "kind": "web_list",
+      "config": {
+        "url": "https://www.agilityrobotics.com/press-releases",
+        "parseMode": "html",
+        "allowUrlPrefixes": [
+          "https://www.agilityrobotics.com/content/"
+        ],
+        "publishedAtRegex": "((?:January|February|March|April|May|June|July|August|September|October|November|December) \\d{1,2}, 20\\d{2})",
+        "_aihot": {
+          "initialBackfillLimit": 4,
+          "initialBackfillMonths": 3
+        }
+      },
+      "tier": "T1",
+      "owner_entity_id": "agility",
+      "participation_mode": "editorial",
+      "interval_minutes": 180,
+      "tags": [
+        "官方",
+        "人形机器人",
+        "产业",
+        "信源组:官方一手"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "web-figure-news",
+      "name": "Figure AI · News",
+      "kind": "web_list",
+      "config": {
+        "url": "https://www.figure.ai/news",
+        "parseMode": "html",
+        "allowUrlPrefixes": [
+          "https://www.figure.ai/news/"
+        ],
+        "publishedAtRegex": "((?:January|February|March|April|May|June|July|August|September|October|November|December) \\d{1,2}, 20\\d{2})",
+        "_aihot": {
+          "initialBackfillLimit": 4,
+          "initialBackfillMonths": 3
+        }
+      },
+      "tier": "T1",
+      "owner_entity_id": "figure",
+      "participation_mode": "editorial",
+      "interval_minutes": 180,
+      "tags": [
+        "官方",
+        "人形机器人",
+        "产品",
+        "产业",
+        "信源组:官方一手"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-techcrunch-robotics",
+      "name": "TechCrunch · Robotics",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://techcrunch.com/category/robotics/feed/",
+        "sortByPublishedAt": true,
+        "_aihot": {
+          "initialBackfillLimit": 6,
+          "initialBackfillMonths": 6
+        }
+      },
+      "tier": "T2",
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 60,
+      "tags": [
+        "媒体",
+        "机器人",
+        "产品",
+        "产业",
+        "信源组:科技媒体"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-autonomous-vehicle-international",
+      "name": "Autonomous Vehicle International",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://www.autonomousvehicleinternational.com/feed/",
+        "sortByPublishedAt": true,
+        "_aihot": {
+          "initialBackfillLimit": 6,
+          "initialBackfillMonths": 6
+        }
+      },
+      "tier": "T2",
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 60,
+      "tags": [
+        "媒体",
+        "自动驾驶",
+        "产业",
+        "产品",
+        "信源组:科技媒体"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-robotics-automation-news",
+      "name": "Robotics & Automation News",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://roboticsandautomationnews.com/feed/",
+        "sortByPublishedAt": true,
+        "_aihot": {
+          "initialBackfillLimit": 6,
+          "initialBackfillMonths": 6
+        }
+      },
+      "tier": "T2",
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 60,
+      "tags": [
+        "媒体",
+        "机器人",
+        "产业",
+        "产品",
+        "信源组:科技媒体"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-newatlas-robotics",
+      "name": "New Atlas · Robotics",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://newatlas.com/robotics/index.rss",
+        "sortByPublishedAt": true,
+        "_aihot": {
+          "initialBackfillLimit": 6,
+          "initialBackfillMonths": 6
+        }
+      },
+      "tier": "T2",
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 60,
+      "tags": [
+        "媒体",
+        "机器人",
+        "产品",
+        "研究",
+        "信源组:科技媒体"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-techxplore-robotics",
+      "name": "TechXplore · Robotics",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://techxplore.com/rss-feed/robotics-news/",
+        "sortByPublishedAt": true,
+        "_aihot": {
+          "initialBackfillLimit": 6,
+          "initialBackfillMonths": 6
+        }
+      },
+      "tier": "T2",
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 60,
+      "tags": [
+        "媒体",
+        "机器人",
+        "研究",
+        "产业",
+        "信源组:科技媒体"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-qbitai-embodied",
+      "name": "量子位 · 具身与自动驾驶",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://www.qbitai.com/feed",
+        "sortByPublishedAt": true,
+        "ingestNoiseFilter": {
+          "dropMarkers": [
+            ""
+          ],
+          "keepIfMatches": [
+            "具身",
+            "机器人",
+            "人形",
+            "物理ai",
+            "自动驾驶",
+            "无人驾驶",
+            "无人车",
+            "世界模型",
+            "vla",
+            "强化学习",
+            "模仿学习",
+            "具身数据",
+            "机器人数据",
+            "机器人导航",
+            "机械臂",
+            "真机",
+            "智驾",
+            "robotaxi",
+            "humanoid",
+            "robotics"
+          ]
+        },
+        "_aihot": {
+          "initialBackfillLimit": 6,
+          "initialBackfillMonths": 3
+        }
+      },
+      "tier": "T2",
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 60,
+      "tags": [
+        "媒体",
+        "具身",
+        "机器人",
+        "自动驾驶",
+        "产业",
+        "信源组:中文科技媒体"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-automotiveworld-autonomous",
+      "name": "Automotive World · 自动驾驶",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://www.automotiveworld.com/feed/",
+        "sortByPublishedAt": true,
+        "ingestNoiseFilter": {
+          "dropMarkers": [
+            ""
+          ],
+          "keepIfMatches": [
+            "autonomous",
+            "robotaxi",
+            "self-driving",
+            "driverless",
+            "automated driving",
+            "autonomous vehicle",
+            "autonomous mobility",
+            "autonomous truck",
+            "adas",
+            "无人驾驶",
+            "无人车",
+            "智驾",
+            "自动驾驶"
+          ]
+        },
+        "_aihot": {
+          "initialBackfillLimit": 6,
+          "initialBackfillMonths": 6
+        }
+      },
+      "tier": "T2",
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 60,
+      "tags": [
+        "媒体",
+        "自动驾驶",
+        "产业",
+        "产品",
+        "信源组:科技媒体"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-roboticstomorrow-products",
+      "name": "RoboticsTomorrow · 厂商发布",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://www.roboticstomorrow.com/rss/news/",
+        "sortByPublishedAt": true,
+        "ingestNoiseFilter": {
+          "dropMarkers": [
+            ""
+          ],
+          "keepIfMatches": [
+            "robot",
+            "humanoid",
+            "physical ai",
+            "embodied",
+            "autonomous mobile",
+            "autonomous driving",
+            "robotaxi",
+            "navigation",
+            "manipulation",
+            "jetson",
+            "具身",
+            "人形",
+            "机器人",
+            "自动驾驶"
+          ]
+        },
+        "_aihot": {
+          "initialBackfillLimit": 6,
+          "initialBackfillMonths": 3
+        }
+      },
+      "tier": "T2",
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 60,
+      "tags": [
+        "厂商发布",
+        "机器人",
+        "产品",
+        "导航",
+        "产业",
+        "信源组:科技媒体"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-robotics-world-news",
+      "name": "Robotics.world · 具身机器人新闻",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://robotics.world/rss/news.xml",
+        "sortByPublishedAt": true,
+        "_aihot": {
+          "initialBackfillLimit": 6,
+          "initialBackfillMonths": 3
+        }
+      },
+      "tier": "T2",
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 60,
+      "tags": [
+        "媒体",
+        "机器人",
+        "人形机器人",
+        "自动驾驶",
+        "具身研究",
+        "产品",
+        "产业",
+        "信源组:科技媒体"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-ros-engineering",
+      "name": "ROS 社区 · 工程实践",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://discourse.openrobotics.org/latest.rss",
+        "sortByPublishedAt": true,
+        "_aihot": {
+          "initialBackfillLimit": 12,
+          "initialBackfillMonths": 1
+        },
+        "ingestNoiseFilter": {
+          "dropMarkersTitleOnly": [
+            "founding hardware engineer",
+            "hiring",
+            "job opening",
+            "swag sale",
+            "annual survey",
+            "meeting minutes",
+            "pmc minutes",
+            "hackathon",
+            "community meeting"
+          ]
+        }
+      },
+      "tier": "T2",
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 60,
+      "tags": [
+        "机器人",
+        "工程实践",
+        "信源组:开发者社区"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-rerun-robotics",
+      "name": "Rerun · 机器人开发实践",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://rerun.io/blog/rss.xml",
+        "sortByPublishedAt": true,
+        "_aihot": {
+          "initialBackfillLimit": 12,
+          "initialBackfillMonths": 1
+        }
+      },
+      "tier": "T2",
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 60,
+      "tags": [
+        "机器人",
+        "工程实践",
+        "信源组:开发者社区"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "json-alphaxiv-embodied-recent",
+      "name": "AlphaXiv · 具身最新论文",
+      "kind": "json_list",
+      "config": {
+        "url": "https://api.alphaxiv.org/papers/v3/feed?sort=Recent&interval=30+Days&pageSize=100&pageNum=0",
+        "mode": "json_api",
+        "itemsPath": "papers",
+        "titlePaths": [
+          "title"
+        ],
+        "summaryPaths": [
+          "abstract"
+        ],
+        "authorPaths": [
+          "authors.0"
+        ],
+        "urlTemplate": "https://arxiv.org/abs/{universal_paper_id}",
+        "externalIdPath": "universal_paper_id",
+        "publishedAtPath": "first_publication_date",
+        "summaryIsBody": true,
+        "allowUrlPrefixes": [
+          "https://arxiv.org/abs/2"
+        ],
+        "ingestNoiseFilter": {
+          "dropMarkers": [
+            ""
+          ],
+          "keepIfMatches": [
+            "vision-language-action",
+            "vision language action",
+            " vla",
+            "vla ",
+            "world model",
+            "world-model",
+            "humanoid",
+            "embodied",
+            "imitation learning",
+            "robot learning",
+            "robot manipulation",
+            "robotic manipulation",
+            "dexterous",
+            "mobile manipulation",
+            "autonomous driving",
+            "self-driving",
+            "end-to-end driving",
+            "robot navigation",
+            "robotic navigation",
+            "robot dataset",
+            "demonstration data",
+            "robotics",
+            "robotic",
+            "robots",
+            "robot policy",
+            "robot control"
+          ]
+        },
+        "_aihot": {
+          "initialBackfillLimit": 4,
+          "initialBackfillMonths": 3
+        }
+      },
+      "tier": "T2",
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 60,
+      "tags": [
+        "论文",
+        "社区发现",
+        "具身",
+        "信源组:学术科研"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false,
+      "enabled": true
+    },
+    {
+      "id": "rss-arxiv-ai",
+      "name": "arXiv · 人工智能",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://rss.arxiv.org/rss/cs.AI",
+        "_aihot": {
+          "initialBackfillLimit": 5,
+          "initialBackfillMonths": 2
+        }
+      },
+      "tier": "T2",
+      "participation_mode": "editorial",
+      "interval_minutes": 1440,
+      "tags": [
+        "信源组:学术科研",
+        "论文",
+        "AI"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-arxiv-ml",
+      "name": "arXiv · 机器学习",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://rss.arxiv.org/rss/cs.LG",
+        "_aihot": {
+          "initialBackfillLimit": 5,
+          "initialBackfillMonths": 2
+        }
+      },
+      "tier": "T2",
+      "participation_mode": "editorial",
+      "interval_minutes": 1440,
+      "tags": [
+        "信源组:学术科研",
+        "论文",
+        "机器学习"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-arxiv-nlp",
+      "name": "arXiv · 自然语言处理",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://rss.arxiv.org/rss/cs.CL",
+        "_aihot": {
+          "initialBackfillLimit": 5,
+          "initialBackfillMonths": 2
+        }
+      },
+      "tier": "T2",
+      "participation_mode": "editorial",
+      "interval_minutes": 1440,
+      "tags": [
+        "信源组:学术科研",
+        "论文",
+        "NLP"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-arxiv-cv",
+      "name": "arXiv · 计算机视觉",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://rss.arxiv.org/rss/cs.CV",
+        "_aihot": {
+          "initialBackfillLimit": 5,
+          "initialBackfillMonths": 2
+        }
+      },
+      "tier": "T2",
+      "participation_mode": "editorial",
+      "interval_minutes": 1440,
+      "tags": [
+        "信源组:学术科研",
+        "论文",
+        "计算机视觉"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-arxiv-ni",
+      "name": "arXiv · 网络与系统",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://rss.arxiv.org/rss/cs.NI",
+        "_aihot": {
+          "initialBackfillLimit": 5,
+          "initialBackfillMonths": 2
+        }
+      },
+      "tier": "T2",
+      "participation_mode": "editorial",
+      "interval_minutes": 1440,
+      "tags": [
+        "信源组:学术科研",
+        "论文",
+        "系统"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-nature-news",
+      "name": "Nature · News",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://www.nature.com/nature/articles.rss",
+        "_aihot": {
+          "initialBackfillLimit": 5,
+          "initialBackfillMonths": 2
+        }
+      },
+      "tier": "T2",
+      "participation_mode": "editorial",
+      "interval_minutes": 720,
+      "tags": [
+        "信源组:学术科研",
+        "科研",
+        "综合科学"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-sciencedaily-all",
+      "name": "ScienceDaily · 全部科研",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://www.sciencedaily.com/rss/all.xml",
+        "_aihot": {
+          "initialBackfillLimit": 5,
+          "initialBackfillMonths": 2
+        }
+      },
+      "tier": "T2",
+      "participation_mode": "editorial",
+      "interval_minutes": 720,
+      "tags": [
+        "信源组:学术科研",
+        "科研",
+        "综合科学"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-openai-blog",
+      "name": "OpenAI Blog",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://openai.com/blog/rss.xml",
+        "_aihot": {
+          "initialBackfillLimit": 5,
+          "initialBackfillMonths": 2
+        }
+      },
+      "tier": "T1",
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "信源组:官方一手",
+        "官方",
+        "AI研究"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-google-ai-blog",
+      "name": "Google AI Blog",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://blog.google/technology/ai/rss/",
+        "_aihot": {
+          "initialBackfillLimit": 5,
+          "initialBackfillMonths": 2
+        }
+      },
+      "tier": "T1",
+      "participation_mode": "editorial",
+      "interval_minutes": 180,
+      "tags": [
+        "信源组:官方一手",
+        "官方",
+        "AI研究"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "web-meta-ai-blog",
+      "name": "Meta AI Blog",
+      "kind": "web_list",
+      "config": {
+        "url": "https://ai.meta.com/blog/",
+        "_aihot": {
+          "initialBackfillLimit": 5,
+          "initialBackfillMonths": 2
+        },
+        "parseMode": "html",
+        "allowUrlPrefixes": [
+          "https://ai.meta.com/blog/"
+        ]
+      },
+      "tier": "T1",
+      "participation_mode": "editorial",
+      "interval_minutes": 180,
+      "tags": [
+        "信源组:官方一手",
+        "官方",
+        "AI研究"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-hn-frontpage",
+      "name": "Hacker News · Front Page",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://hnrss.org/frontpage",
+        "_aihot": {
+          "initialBackfillLimit": 5,
+          "initialBackfillMonths": 2
+        }
+      },
+      "tier": "T2",
+      "participation_mode": "editorial",
+      "interval_minutes": 60,
+      "tags": [
+        "信源组:开发者社区",
+        "社区",
+        "开发者",
+        "科技讨论"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-github-blog",
+      "name": "GitHub Blog",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://github.blog/feed/",
+        "_aihot": {
+          "initialBackfillLimit": 5,
+          "initialBackfillMonths": 2
+        }
+      },
+      "tier": "T1",
+      "participation_mode": "editorial",
+      "interval_minutes": 360,
+      "tags": [
+        "信源组:开发者社区",
+        "官方",
+        "开发者",
+        "开源"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-ars-technica-full",
+      "name": "Ars Technica",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://feeds.arstechnica.com/arstechnica/index",
+        "_aihot": {
+          "initialBackfillLimit": 5,
+          "initialBackfillMonths": 2
+        }
+      },
+      "tier": "T2",
+      "participation_mode": "editorial",
+      "interval_minutes": 180,
+      "tags": [
+        "信源组:科技媒体",
+        "媒体",
+        "深度报道"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-the-verge-full",
+      "name": "The Verge",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://www.theverge.com/rss/index.xml",
+        "_aihot": {
+          "initialBackfillLimit": 5,
+          "initialBackfillMonths": 2
+        }
+      },
+      "tier": "T2",
+      "participation_mode": "editorial",
+      "interval_minutes": 180,
+      "tags": [
+        "信源组:科技媒体",
+        "媒体",
+        "产品",
+        "科技文化"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-krebs-security",
+      "name": "Krebs on Security",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://krebsonsecurity.com/feed/",
+        "_aihot": {
+          "initialBackfillLimit": 5,
+          "initialBackfillMonths": 2
+        }
+      },
+      "tier": "T2",
+      "participation_mode": "editorial",
+      "interval_minutes": 360,
+      "tags": [
+        "信源组:网络安全",
+        "媒体",
+        "网络安全"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-sspai",
+      "name": "少数派 sspai",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://sspai.com/feed",
+        "_aihot": {
+          "initialBackfillLimit": 5,
+          "initialBackfillMonths": 2
+        }
+      },
+      "tier": "T2",
+      "participation_mode": "editorial",
+      "interval_minutes": 360,
+      "tags": [
+        "信源组:中文科技媒体",
+        "媒体",
+        "数字生活",
+        "软件"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-ruanyifeng",
+      "name": "阮一峰的网络日志",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://www.ruanyifeng.com/blog/atom.xml",
+        "_aihot": {
+          "initialBackfillLimit": 5,
+          "initialBackfillMonths": 2
+        }
+      },
+      "tier": "T2",
+      "participation_mode": "editorial",
+      "interval_minutes": 720,
+      "tags": [
+        "信源组:中文科技媒体",
+        "个人",
+        "技术科普",
+        "周刊"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-mit-tech-review-full",
+      "name": "MIT Technology Review",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://www.technologyreview.com/feed/",
+        "_aihot": {
+          "initialBackfillLimit": 5,
+          "initialBackfillMonths": 2
+        }
+      },
+      "tier": "T2",
+      "participation_mode": "editorial",
+      "interval_minutes": 240,
+      "tags": [
+        "信源组:科技媒体",
+        "媒体",
+        "科技前沿"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "web-sohu-tech",
+      "name": "搜狐科技",
+      "kind": "web_list",
+      "config": {
+        "url": "https://it.sohu.com/",
+        "_aihot": {
+          "initialBackfillLimit": 5,
+          "initialBackfillMonths": 2
+        },
+        "parseMode": "html",
+        "allowUrlPrefixes": [
+          "https://www.sohu.com/a/"
+        ]
+      },
+      "tier": "T2",
+      "participation_mode": "editorial",
+      "interval_minutes": 180,
+      "tags": [
+        "信源组:中文科技媒体",
+        "媒体",
+        "科技新闻"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "web-ifeng-tech",
+      "name": "凤凰网科技",
+      "kind": "web_list",
+      "config": {
+        "url": "https://tech.ifeng.com/",
+        "_aihot": {
+          "initialBackfillLimit": 5,
+          "initialBackfillMonths": 2
+        },
+        "parseMode": "html",
+        "allowUrlPrefixes": [
+          "https://tech.ifeng.com/c/"
+        ],
+        "detail": {
+          "maxFetches": 5,
+          "publishedAtSelector": "meta[property=\"article:published_time\"]",
+          "summarySelector": "meta[property=\"og:description\"], meta[name=\"description\"]"
+        }
+      },
+      "tier": "T2",
+      "participation_mode": "editorial",
+      "interval_minutes": 180,
+      "tags": [
+        "信源组:中文科技媒体",
+        "媒体",
+        "科技新闻"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
     }
   ]
 }

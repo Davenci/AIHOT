@@ -1,5 +1,6 @@
 // Daily, weekly and monthly reports. Windows are Beijing calendar based and written into the report;
-// missed schedule points are caught up; regeneration creates a revision. What every issue carries is
+// missed schedule points are caught up, and the current daily is refreshed only when its inputs change.
+// Explicit regeneration creates a revision. What every issue carries is
 // decided by rule: a daily from edition.ts without a model; a weekly or monthly is compiled from its
 // dailies and a model only writes its overview and introductions, from the brief in the industry pack
 // (industry/prompts/report-period*.md).
@@ -12,11 +13,14 @@ import { ENTITIES, entityNames, isRelease } from "../editorial/vocabulary.ts";
 import { addDays, beijingAt, beijingDate, beijingTime, isoWeekLabel, isoWeekRange, monthRange } from "@aihot/contracts/time";
 import { sql } from "../db.ts";
 import { logError } from "../lib/log-error.ts";
+import { stableJson } from "../lib/ids.ts";
 import { chatJson } from "../providers/llm.ts";
 import { completeReceipt } from "../providers/receipts.ts";
 import { shutdownSignal } from "../jobs/queue.ts";
 import { emit } from "../modules.ts";
-import { arrangeDaily, candidates, dailyEdition, dailyPicks, periodEntries, sectionOf, SECTION_ORDER, type Candidate, type EditionEntry } from "./edition.ts";
+import { arrangeDaily, candidates, dailyEdition, dailyPicks, judgedReports, periodEntries, sectionOf, SECTION_ORDER, type Candidate, type EditionEntry } from "./edition.ts";
+import { dailySectionAdditions, DAILY_SECTION_TARGET } from "./additions.ts";
+import { clearDailySkip, skipDailyIssue, skippedDailyIssues } from "./skips.ts";
 
 export const REPORT_VERSION = promptVersion("report-period", "report-period-sections", "report-period-no-sections");
 
@@ -37,18 +41,26 @@ export function dailyMetrics(main: EditionEntry[]) {
 
 type ReportKind = "daily" | "weekly" | "monthly";
 
-/** How many events an issue already published carries; nothing when it does not exist yet. */
+class NoJudgedDailyWindow extends Error {
+  constructor(date: string) {
+    super("daily " + date + ": nothing judged in its window");
+    this.name = "NoJudgedDailyWindow";
+  }
+}
+
+/** Existing issue size and its saved content; null when it does not exist yet. */
 async function savedReport(kind: ReportKind, key: string) {
-  const [row] = await sql<{ entries: number }[]>`
-    SELECT coalesce(CASE WHEN kind = 'daily' THEN (content->'metrics'->>'totalEvents')::int ELSE jsonb_array_length(content->'storyOrder') END, 0) AS entries
+  const [row] = await sql<{ entries: number; content: Record<string, unknown> }[]>`
+    SELECT coalesce(CASE WHEN kind = 'daily' THEN (content->'metrics'->>'totalEvents')::int ELSE jsonb_array_length(content->'storyOrder') END, 0) AS entries,
+      content
     FROM reports WHERE kind = ${kind} AND key = ${key}`;
   return row;
 }
 
 /**
- * Without a reason (the scheduled run) only a missing issue is written: one already published stays as
- * it is. With a reason (an explicit regeneration) the issue is replaced and the edition it replaces is
- * kept as a revision. Says whether the issue was written.
+ * A normal scheduled run writes a missing issue only. The current-daily refresh path recomposes
+ * without a model call and writes a revision only when the fixed-window public content changed.
+ * An explicit reason always replaces the issue and preserves the edition it replaces as a revision.
  */
 async function saveReport(kind: ReportKind, key: string, start: Date, end: Date, content: Record<string, unknown>, reason: string | undefined, receiptIds: number[]): Promise<boolean> {
   return sql.begin(async (tx) => {
@@ -81,27 +93,34 @@ function windowPoint(at: Date): string {
 }
 
 /** The highlights a daily's front page lists after its lead (今日看点). */
-const DAILY_HIGHLIGHTS = 3;
+const DAILY_HIGHLIGHTS = 5;
 
 /**
  * Daily report for Beijing date D covers the 24 hours up to the site's edition time on D (EDITION_TIMES).
- * Its most important entry leads, in its own words, and the next three are today's highlights; a thin issue
+ * Its most important entry leads, in its own words, and the next five are today's highlights; a thin issue
  * (a weekend's often carries a single entry) fills the rest with the window's best reports it left out
  * (`picks`, dailyPicks), which are neither entries nor counted in its metrics. A window the editors judged
  * with nothing new in it still has its issue: no entries, no highlights, and a lead that says so (REPORTS.quiet).
  */
-export async function composeDaily(date: string, reason?: string): Promise<{ key: string; entries: number }> {
+export async function composeDaily(date: string, reason?: string, refreshIfChanged = false): Promise<{ key: string; entries: number; changed?: boolean }> {
   const previous = await savedReport("daily", date);
-  if (previous && reason === undefined) return { key: date, entries: previous.entries };
+  if (previous && reason === undefined && !refreshIfChanged) return { key: date, entries: previous.entries };
   const end = beijingAt(date, EDITION_TIMES.daily);
   const start = new Date(end.getTime() - 86400000);
   const edition = await dailyEdition(date, start, end);
   // Nothing judged in the window is a failure upstream, not a quiet day: the run fails and is caught up later.
-  if (edition.entries.length === 0 && edition.stats.judgedReports === 0) throw new Error(`daily ${date}: nothing judged in its window`);
+  if (edition.entries.length === 0 && edition.stats.judgedReports === 0) throw new NoJudgedDailyWindow(date);
   const issue = arrangeDaily(edition.entries);
   const [lead, ...rest] = issue.main;
   const highlights = rest.slice(0, DAILY_HIGHLIGHTS).map((e) => e.entry.itemId);
   const picks = lead ? await dailyPicks(date, start, end, [...issue.main, ...issue.flashes], DAILY_HIGHLIGHTS - highlights.length) : [];
+  const additions = await dailySectionAdditions({
+    date, start, end,
+    main: issue.main,
+    leadItemId: lead?.entry.itemId ?? null,
+    excluded: [...issue.main, ...issue.flashes],
+    excludedPicks: picks,
+  });
   const content = {
     date,
     lead: lead
@@ -110,17 +129,35 @@ export async function composeDaily(date: string, reason?: string): Promise<{ key
     leadItemId: lead?.entry.itemId ?? null,
     highlights: [...highlights, ...picks.map((p) => p.itemId)],
     ...(picks.length ? { picks } : {}),
-    sections: SECTION_ORDER
-      .map((label) => ({ label, items: issue.main.filter((e) => sectionOf(e.category) === label).map((e) => e.entry) }))
-      .filter((s) => s.items.length > 0),
+    sections: SECTION_ORDER.map((label) => {
+      const current = issue.main.filter((e) => sectionOf(e.category) === label).map((e) => e.entry);
+      const addition = additions.get(label)!;
+      return {
+        label,
+        targetCount: DAILY_SECTION_TARGET,
+        shortfall: addition.shortfall,
+        items: [...current, ...addition.items],
+      };
+    }),
     flashes: issue.flashes.map((e) => e.entry),
     metrics: dailyMetrics(issue.main),
     windowStart: start.toISOString(),
     windowEnd: end.toISOString(),
-    generator: { version: REPORT_VERSION, ...edition.stats, ...issue.stats },
+    generator: {
+      version: REPORT_VERSION, ...edition.stats, ...issue.stats,
+      additionEntries: [...additions.values()].reduce((sum, section) => sum + section.items.length, 0),
+      additionShortfall: [...additions.values()].reduce((sum, section) => sum + section.shortfall, 0),
+    },
   };
-  await saveReport("daily", date, start, end, content, reason, []);
-  return { key: date, entries: issue.main.length };
+  if (refreshIfChanged && previous && stableJson(previous.content) === stableJson(content)) {
+    return { key: date, entries: previous.entries, changed: false };
+  }
+  const saveReason = refreshIfChanged && reason === undefined
+    ? "自动刷新：日报窗口内的公开内容或筛选结果发生变化"
+    : reason;
+  await saveReport("daily", date, start, end, content, saveReason, []);
+  await clearDailySkip(date);
+  return { key: date, entries: issue.main.length, ...(refreshIfChanged ? { changed: true } : {}) };
 }
 
 /** A weekly's or monthly's size: the events it carries, chosen and ordered by rule. */
@@ -192,7 +229,7 @@ export function fitted(text: string, max: number): string | null {
 
 /**
  * A weekly or monthly, compiled from the dailies dated in the period. Its events, their order and their
- * sections are decided by rule: the first event leads and the next three are the highlights. A model
+ * sections are decided by rule: the first event leads and the next five are the highlights. A model
  * only writes the overview and the introductions of sections with three or more events; text naming
  * anything the events do not name is not used, and overlong text keeps the leading sentences that fit.
  * Without a usable overview the issue is saved with none (see periodOverview).
@@ -207,12 +244,13 @@ async function composePeriod(kind: "weekly" | "monthly", key: string, startDate:
   const { entries, issues, hasEntries } = await periodEntries(startDate, endDateInclusive);
   const top = entries.slice(0, PERIOD_EVENTS[kind]);
   if (!top.length) {
-    if (reason === undefined && !hasEntries && issues > 0) {
-      // Before the site's first daily there was nothing to publish; missing later dailies are still a failure.
-      const [{ first }] = await sql<{ first: string | null }[]>`SELECT min(key) AS first FROM reports WHERE kind = 'daily'`;
+    if (reason === undefined && !hasEntries) {
+      // Explicitly skipped no-data days count toward a complete quiet period; they do not lend historical articles.
+      const [{ first }] = await sql`SELECT min(key) AS first FROM reports WHERE kind = 'daily'`;
       const firstDate = first && first > startDate ? first : startDate;
       const days = (Date.parse(endDateInclusive) - Date.parse(firstDate)) / 86400000 + 1;
-      if (issues === days) return null;
+      const skippedDays = [...(await skippedDailyIssues()).keys()].filter((date) => date >= firstDate && date <= endDateInclusive).length;
+      if (issues + skippedDays === days) return null;
     }
     throw new Error(`${kind} ${key}: no daily entries in the period`);
   }
@@ -304,12 +342,12 @@ const nextMonth = (label: string) => {
 };
 
 /**
- * The scheduled run (every half hour): every issue due by `now` that does not exist yet, oldest first.
- * The newest one appears at the first run after it falls due (above); a long stop or an older gap is
- * filled too. A kind with no issue yet only gets its latest due one. An issue that fails does not hold
- * up the others; at most `limit` issues are written per run, the next run continues.
+ * The scheduled run first refreshes the current daily if its window inputs changed, then fills
+ * missing due issues oldest first. A long stop or older gap is caught up too. A failed issue does
+ * not hold up the others; at most the configured limit of changed or newly written issues are handled.
  */
-export async function composeDueReports(now = new Date(), limit = 8): Promise<{ generated: string[]; failed: string[] }> {
+
+export async function composeDueReports(now = new Date(), limit = 8): Promise<{ generated: string[]; failed: string[]; skippedDailies?: string[] }> {
   const generated: string[] = [];
   const failed: string[] = [];
   const kinds: Array<{ kind: ReportKind; due: string; next: (k: string) => string; end: (k: string) => string; compose: (k: string) => Promise<unknown> }> = [
@@ -320,11 +358,40 @@ export async function composeDueReports(now = new Date(), limit = 8): Promise<{ 
   // Weeklies and monthlies sum up dailies: a period that ended before the site's first daily has nothing to sum
   // up and is not due (a site started mid-month would otherwise fail that month's issue on every run).
   const [{ first: firstDaily }] = await sql<{ first: string | null }[]>`SELECT min(key) AS first FROM reports WHERE kind = 'daily'`;
+  const skippedDailies: string[] = [];
+  const skipped = await skippedDailyIssues();
+  const currentDaily = dueDaily(now);
+  const currentDailyName = "daily:" + currentDaily;
+  const currentDailyReport = await savedReport("daily", currentDaily);
+  if (!generated.includes(currentDailyName) && generated.length < limit && !shutdownSignal.signal.aborted
+    && currentDailyReport?.content.generator) {
+    try {
+      const refreshed = await composeDaily(currentDaily, undefined, true);
+      if (refreshed.changed) generated.push(currentDailyName);
+    } catch (error) {
+      if (!shutdownSignal.signal.aborted) {
+        failed.push(currentDailyName);
+        console.error(JSON.stringify({ level: "error", msg: "report refresh failed", report: currentDailyName, error: logError(error) }));
+      }
+    }
+  }
   kinds: for (const k of kinds) {
     const have = new Set((await sql<{ key: string }[]>`SELECT key FROM reports WHERE kind = ${k.kind}`).map((r) => r.key));
     const first = [...have].sort()[0] ?? k.due;
     for (let key = first; key <= k.due; key = k.next(key)) {
-      if (have.has(key)) continue;
+      if (have.has(key)) {
+        if (k.kind === "daily" && skipped.has(key)) await clearDailySkip(key);
+        continue;
+      }
+      if (k.kind === "daily" && skipped.has(key)) {
+        const end = beijingAt(key, EDITION_TIMES.daily);
+        if (await judgedReports(new Date(end.getTime() - 86400000), end) === 0) {
+          skippedDailies.push(key);
+          continue;
+        }
+        await clearDailySkip(key);
+        skipped.delete(key);
+      }
       if (k.kind !== "daily" && (!firstDaily || k.end(key) < firstDaily)) continue;
       if (shutdownSignal.signal.aborted || generated.length >= limit) break kinds;
       try {
@@ -332,11 +399,18 @@ export async function composeDueReports(now = new Date(), limit = 8): Promise<{ 
       } catch (error) {
         // An issue interrupted by the stop is not a failure: it is written after the restart.
         if (shutdownSignal.signal.aborted) break kinds;
+        if (k.kind === "daily" && error instanceof NoJudgedDailyWindow) {
+          await skipDailyIssue(key);
+          skipped.set(key, { reason: "no_judged_material", skippedAt: new Date().toISOString() });
+          skippedDailies.push(key);
+          console.log(JSON.stringify({ level: "info", msg: "daily skipped", report: key, reason: "no_judged_material" }));
+          continue;
+        }
         failed.push(`${k.kind}:${key}`);
         console.error(JSON.stringify({ level: "error", msg: "report failed", report: `${k.kind}:${key}`, error: logError(error) }));
       }
     }
   }
   if (failed.length) throw new Error(`reports: ${failed.join(", ")} failed${generated.length ? `; ${generated.join(", ")} written` : ""}`);
-  return { generated, failed };
+  return { generated, failed, ...(skippedDailies.length ? { skippedDailies } : {}) };
 }

@@ -237,7 +237,12 @@ test("initial import does not admit archives outside its month limit after detai
   const rows = await sql<{ url: string; backfill: boolean }[]>`SELECT url, backfill FROM articles WHERE source_id = ${id}`;
   assert.ok(!rows.some(row => /\/(ancient|knownAncient)$/.test(row.url)), "dates older than the initial month window stay outside import");
   assert.ok(rows.some(row => row.url.endsWith("/fresh")));
-  assert.ok(rows.every(row => row.backfill), "the permitted initial import retains its history marker");
+  assert.equal(rows.find(row => row.url.endsWith("/fresh"))!.backfill, false,
+    "a fresh article dated by its original page remains current news on the first import");
+  assert.equal(rows.find(row => row.url.endsWith("/old"))!.backfill, true,
+    "an older article inside the initial month window remains archived");
+  assert.ok(rows.filter(row => !row.url.endsWith("/fresh")).every(row => row.backfill),
+    "older articles and entries without a trusted current date stay archived");
 });
 
 // An entry its article page dates out of admission is not stored, so every later listing offers it as new

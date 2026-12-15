@@ -1,4 +1,4 @@
-// Failure cases: automatic runs rewrite published issues; report/receipt commits split; empty gaps
+// Failure cases: automatic runs refresh a changed current daily but preserve unchanged issues; report/receipt commits split; empty gaps
 // starve later daily/weekly/monthly issues or make a failed run look successful. All use a local model stub.
 import { editionAt, stub, tag } from "./setup.ts";
 import assert from "node:assert/strict";
@@ -7,6 +7,7 @@ import { closeDb, sql } from "@aihot/backend/db";
 import { addDays } from "@aihot/contracts/time";
 import { stopBoss } from "@aihot/backend/jobs/queue";
 import { composeDaily, composeDueReports, composeWeekly, composeMonthly } from "@aihot/backend/reports/compose";
+import { skipDailyIssue } from "@aihot/backend/reports/skips";
 
 const T = tag();
 const SOURCE = `report-recovery-${T}`;
@@ -21,6 +22,7 @@ before(async () => {
 });
 beforeEach(async () => {
   await sql`DELETE FROM reports`;
+  await sql`DELETE FROM settings WHERE key LIKE 'reports.daily.skipped.%'`;
   await sql`DELETE FROM articles WHERE source_id = ${SOURCE}`;
 });
 after(async () => { await provider.close(); await stopBoss(); await closeDb(); });
@@ -69,6 +71,27 @@ test("automatic retries preserve all three published issue kinds; explicit corre
   }
 });
 
+test("the scheduled report run revises the current daily when its fixed-window inputs change, then stays quiet", async () => {
+  const date = "2024-02-02";
+  const id = await item(date);
+  await composeDaily(date);
+  const before = await report("daily", date);
+  await sql`UPDATE publications SET title = title || ' corrected' WHERE article_id = ${id}`;
+
+  const refreshed = await composeDueReports(editionAt("daily", date, 3600));
+  assert.deepEqual(refreshed, { generated: ["daily:" + date], failed: [] });
+  const afterChange = await report("daily", date);
+  assert.equal(afterChange.revision, 2);
+  assert.ok(JSON.stringify(afterChange.content).includes("corrected"), "the regenerated issue uses the current public wording");
+  const revision = (await sql`SELECT reason FROM report_revisions WHERE report_id = (SELECT id FROM reports WHERE kind='daily' AND key=${date})`)[0];
+  assert.equal(revision.reason, "自动刷新：日报窗口内的公开内容或筛选结果发生变化");
+
+  const unchanged = await composeDueReports(editionAt("daily", date, 3600));
+  assert.deepEqual(unchanged, { generated: [], failed: [] });
+  assert.equal((await report("daily", date)).revision, 2, "unchanged inputs do not create empty report revisions");
+  assert.ok(before.generated_at);
+});
+
 test("report publication and its receipt commit together and recovery reuses the response", async () => {
   await item("2024-05-02");
   await composeDaily("2024-05-02");
@@ -89,16 +112,42 @@ test("report publication and its receipt commit together and recovery reuses the
   assert.equal((await sql`SELECT status FROM receipts WHERE subject = 'report:weekly:2024-W18'`)[0]!.status, "completed");
 });
 
-test("empty older gaps cannot starve a later daily, weekly or monthly, and failures remain visible", async () => {
+test("empty older gaps are marked skipped without starving later reports", async () => {
   // An older issue carried an item; the days after it are empty. Weeklies and monthlies are compiled from dailies.
   const early = await item("2024-01-23");
   await sql`INSERT INTO reports (kind, key, window_start, window_end, content, generated_at)
     VALUES ('daily', '2024-01-23', now(), now(), ${sql.json({ sections: [{ label: "行业动态", items: [{ itemId: early, title: early }] }] })}, now())`;
   await item("2024-02-02");
-  await assert.rejects(composeDueReports(editionAt("daily", "2024-02-02", 3600)), /reports:/);
+  const caughtUp = await composeDueReports(editionAt("daily", "2024-02-02", 3600));
+  assert.equal(caughtUp.failed.length, 0);
+  assert.ok(caughtUp.skippedDailies?.includes("2024-02-01"), "empty older windows are explicitly skipped, not filled from history");
   for (const [kind, key] of [["daily", "2024-02-02"], ["weekly", "2024-W04"], ["monthly", "2024-01"]]) {
     assert.ok(await report(kind!, key!), `${kind} ${key} was recovered past the empty gaps`);
   }
+});
+
+test("a skipped no-judgment daily is not retried forever and is reconsidered if valid window content appears", async () => {
+  const date = "2024-02-02";
+  const first = await composeDueReports(editionAt("daily", date, 3600));
+  assert.deepEqual(first, { generated: [], failed: [], skippedDailies: [date] });
+  assert.equal(await report("daily", date), undefined);
+
+  const repeated = await composeDueReports(editionAt("daily", date, 3600));
+  assert.deepEqual(repeated, { generated: [], failed: [], skippedDailies: [date] });
+  assert.equal((await sql`SELECT 1 FROM settings WHERE key = ${"reports.daily.skipped." + date}`).length, 1);
+
+  await item(date);
+  const recovered = await composeDueReports(editionAt("daily", date, 3600));
+  assert.ok(recovered.generated.includes("daily:" + date));
+  assert.ok(!recovered.skippedDailies?.includes(date));
+  assert.equal((await sql`SELECT 1 FROM settings WHERE key = ${"reports.daily.skipped." + date}`).length, 0);
+});
+
+test("a period made entirely of marked no-judgment days is quietly skipped without a model call", async () => {
+  for (let date = "2024-01-29"; date <= "2024-02-04"; date = addDays(date, 1)) await skipDailyIssue(date);
+  const calls = provider.hits();
+  assert.equal(await composeWeekly("2024-W05"), null);
+  assert.equal(provider.hits(), calls);
 });
 
 test("a week or month that ended before the first daily is not due, so a site started mid-month runs clean", async () => {

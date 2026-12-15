@@ -25,25 +25,25 @@ export const SITE = {
    * 行业词：拼进默认说法里，比如“AI 日报”“AI 动态”。
    * 改成“法律”“HR”“黄金”之类，页面上就会变成“法律日报”“法律动态”。
    */
-  subject: "具身",
+  subject: "AI科技",
   /** 首页的完整标题（浏览器标签、搜索结果）。 */
-  homeTitle: "具身Hot — 人形机器人、VLA 与自动驾驶行业动态",
+  homeTitle: "具身Hot — AI 模型、产品与科技产业动态",
   /** 主题目录页（/topics）的标题。 */
-  topicsTitle: "具身智能主题：VLA、世界模型、具身数据与产业动态",
+  topicsTitle: "AI 科技主题：模型、智能体、开源、具身与产业动态",
   /** 反馈表单输入框里的示例。 */
-  feedbackExample: "例如：我想追踪某个机器人公司或 VLA 方法，但没有找到对应主题……",
+  feedbackExample: "例如：我想追踪某个 AI 模型、科技公司或研究方向，但没有找到对应主题……",
   /** 反馈页标题下面的一句话。 */
   feedbackLead: "发现 bug、想要的功能、看不顺眼的地方，都可以告诉我们。",
   /** 反馈表单邮箱框里的提示。 */
   feedbackEmailHint: "留下邮箱，我们可以回信联系你",
   /** 一句话介绍：搜索引擎、分享卡片、RSS、llms.txt 会用。 */
-  description: `从具身智能、机器人和自动驾驶信源里挑出值得看的研究与产业动态，把同一件事的多篇报道归到一起，${EDITION_WHEN.daily} 出一份日报。`,
+  description: `追踪 AI 与科技领域的研究、模型、产品、开源项目和产业动态，把同一件事的多篇报道归到一起，${EDITION_WHEN.daily} 出一份日报。`,
   /** llms.txt 里一句话介绍下面的一段详细介绍（选填）。 */
   llmsIntro: null as string | null,
   /** 一行小字：分享图、海报下方。 */
-  tagline: "值得关注的具身智能动态",
+  tagline: "值得关注的 AI 科技动态",
   /** 搜索引擎读到的关键词（首页结构化数据）。 */
-  keywords: ["具身智能", "人形机器人", "VLA", "世界模型", "自动驾驶", "具身数据", "机器人日报"] as string[],
+  keywords: ["人工智能", "AI", "大模型", "智能体", "开源", "科技动态", "具身智能", "自动驾驶"] as string[],
   /**
    * 搜索引擎站长平台的网站验证（选填）：meta 名 → 平台给的验证码，放在首页的 head 里。
    * 比如 "baidu-site-verification": "codeva-…"、"msvalidate.01": "…"。验证通过后也要留着，平台会定期复查。
@@ -154,15 +154,15 @@ export const ABOUT = {
   /** 页面描述（搜索结果、分享卡片）。 */
   description: `关于 ${SITE.name}：${SITE.description}`,
   /** 大标题：第一行正常颜色，第二行强调色。 */
-  headline: ["具身智能每天都有新进展，", "值得看的，只有几条。"] as [string, string],
+  headline: ["AI 与科技每天都有新进展，", "值得看的，帮你挑出来。"] as [string, string],
   /** 标题下面的一段话。{sources} 会换成实时的信源数（两边自动加空格，所以 {sources} 两边不写空格）；统计没取到时换成 sourcesFallback。 */
-  lead: `${SITE.name} 替你盯着{sources}个信源：抓取、归并、打分、精选，优先筛出 VLA、世界模型、具身数据、自动驾驶研究和重点公司动态，${EDITION_WHEN.daily} 出一份日报。免费，不用注册。`,
+  lead: `${SITE.name} 替你盯着{sources}个信源：抓取、归并、评估、精选，覆盖 AI 研究、模型、产品、开源、公司与科技产业，${EDITION_WHEN.daily} 出一份日报。免费，不用注册。`,
   sourcesFallback: "现有",
   /** 信源河动画下面的四个环节。 */
   steps: {
-    collect: "研究机构、机器人公司、自动驾驶团队和专业媒体的订阅源都在看；更新越勤的源看得越勤，最快 15 分钟看一次。",
+    collect: "学术机构、AI 公司、科技媒体与开发者社区的订阅源都在看；更新越勤的源看得越勤，最快 15 分钟看一次。",
     store: "抓到的都存下来，同一件事的报道归到一起，热点榜就是从这里算出来的。",
-    select: `模型先判断是否与具身智能相关、证据是否可靠、是否有实质研究或产业变化，再写中文标题、摘要和${ITEM_COPY.reasonLabel}；低权威营销稿、泛泛观点和重复转发进不来。`,
+    select: `模型先判断内容与 AI 科技的关联、证据是否可靠、是否有实质研究、产品或产业变化，再写中文标题、摘要和${ITEM_COPY.reasonLabel}；低权威营销稿和重复转发会降权。`,
     publish: `${EDITION_WHEN.daily} 出日报，${EDITION_WHEN.weekly} 出周报，${EDITION_WHEN.monthly} 出月报。`,
   },
   /**
@@ -196,7 +196,7 @@ export const ADMIN = {
 /** Agent 接入页的示例。 */
 export const AGENT = {
   /** MCP 工具表里“搜索”一行：能搜什么、可以怎么问。 */
-  search: { scope: "按公司、研究机构、技术方向或话题搜最近 7 天", ask: "最近有哪些 VLA、世界模型或人形机器人进展？" },
+  search: { scope: "按公司、研究机构、技术方向或话题搜最近 7 天", ask: "最近有哪些重要 AI 研究、模型发布或科技产品动态？" },
 };
 
 /** 日报、周报、月报版面上的说法。 */

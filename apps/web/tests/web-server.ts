@@ -17,7 +17,7 @@ export const FIXTURE_AT = "2026-10-04T08:00:00.000Z";
 export function feedItem(fields: Partial<FeedItemSummary> & Pick<FeedItemSummary, "id" | "title">): FeedItemSummary {
   return {
     summary: "固定摘要", reason: "固定推荐理由", source: { name: "Fixture" }, publishedAt: FIXTURE_AT, timelineAt: FIXTURE_AT,
-    category: "ai-models", tags: [], score: 80, selected: true, channel: "news", x: null, ...fields,
+    links: { original: "https://example.org/article" }, category: "ai-models", tags: [], score: 80, selected: true, channel: "news", x: null, ...fields,
   };
 }
 
@@ -44,6 +44,7 @@ export function fakeApi(route: (url: URL, res: ServerResponse, req: IncomingMess
     const body = await route(url, res, req);
     if (res.writableEnded) return;
     if (body !== undefined) return res.end(JSON.stringify(body));
+    if (url.pathname === "/api/site/reports/daily/latest-page") return res.end(JSON.stringify({ index: [], report: null }));
     if (url.pathname === "/api/site/meta") return res.end(JSON.stringify({ changelogVersion: "fixture" }));
     if (url.pathname === "/api/site/track") { res.statusCode = 204; return res.end(); }
     if (url.pathname === "/api/health") return res.end("{}");

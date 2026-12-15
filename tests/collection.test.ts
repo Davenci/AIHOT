@@ -645,6 +645,7 @@ for (const reverse of [false, true]) {
 test("the first import keeps its count and age limits; later runs take what was published since, and undated entries, before accepting 304", async () => {
   const rows = items("initial", 100);
   rows[0]!.date = new Date(Date.now() - 400 * 86400000).toISOString();
+  rows[1]!.date = new Date(Date.now() - 49 * 3600000).toISOString();
   // Past the import's count: published days before the source is added, just within the stale window, undated.
   for (const row of rows.slice(90, 95)) row.date = new Date(Date.now() - 3 * 86400000).toISOString();
   rows[95]!.date = new Date(Date.now() - 47 * 3600000).toISOString();
@@ -653,7 +654,10 @@ test("the first import keeps its count and age limits; later runs take what was 
   assert.equal((await collectSource(id)).created, 7);
   assert.equal((await cursor(id)).rss, undefined);
   const imported = await sql`SELECT url,backfill,backfill_reason FROM articles WHERE source_id=${id}`;
-  assert.ok(imported.every(a => a.backfill && a.backfill_reason === "first-import"));
+  const staleInitial = imported.find(a => a.url === rows[1]!.url)!;
+  assert.deepEqual([staleInitial.backfill, staleInitial.backfill_reason], [true, "first-import"]);
+  assert.equal(imported.filter(a => !a.backfill).length, 6, "recent entries on the bounded first import remain current news");
+  assert.ok(imported.filter(a => a.url !== rows[1]!.url).every(a => !a.backfill && a.backfill_reason === null));
   assert.ok(!imported.some(a => a.url === rows[0]!.url), "an entry past the age limit takes no place in the first import");
   const second = await collectSource(id);
   assert.deepEqual([second.status, second.found, second.created, second.revised], ["ok", 100, 87, 0]);
@@ -661,6 +665,7 @@ test("the first import keeps its count and age limits; later runs take what was 
   const urls = new Set(stored.map(a => a.url));
   assert.deepEqual([0, 90, 91, 92, 93, 94].filter(i => urls.has(rows[i]!.url)), [], "what was published before the source was added stays out");
   assert.ok(urls.has(rows[95]!.url) && urls.has(rows[89]!.url), "what was published since is kept, however far down the listing");
+  assert.equal(stored.find(a => a.url === rows[95]!.url)!.backfill_reason, null, "a newly admitted 47-hour item stays within the ordinary news window");
   assert.deepEqual(stored.filter(a => rows.slice(96).some(r => r.url === a.url)).map(a => a.backfill_reason), Array(4).fill("unknown-publication-time"),
     "undated entries are kept and wait for a date");
   assert.equal(await count(id), 94);

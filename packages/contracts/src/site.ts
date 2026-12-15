@@ -1,5 +1,6 @@
 // First-party site API (/api/site/*). Not a public API: it may evolve with the website,
 // but it is served from the same public read layer as v1, RSS and MCP.
+import type { PaperAttribution, PaperPublisher } from "./papers.ts";
 import type { MentionTarget } from "./mentions.ts";
 import type { CategoryKey, ChannelKey } from "./taxonomy.ts";
 import { isoWeekRange, monthDay } from "./time.ts";
@@ -69,6 +70,9 @@ export interface ItemSummary {
   reason: string | null;
   source: SourceRef;
   links: { original: string };
+  /** Author institutions read from the paper itself; absent until checked. */
+  paperAttribution?: PaperAttribution | null;
+  paperPublisher?: PaperPublisher | null;
   publishedAt: string | null;
   discoveredAt: string;
   timelineAt: string;
@@ -81,7 +85,7 @@ export interface ItemSummary {
 }
 
 /** The fields rendered by a site feed card; full original text lives in the item detail. */
-export interface FeedItemSummary extends Pick<ItemSummary, "id" | "title" | "summary" | "reason" | "source" | "publishedAt" | "timelineAt" | "category" | "tags" | "score" | "selected" | "channel"> {
+export interface FeedItemSummary extends Pick<ItemSummary, "id" | "title" | "summary" | "reason" | "source" | "links" | "paperAttribution" | "paperPublisher" | "publishedAt" | "timelineAt" | "category" | "tags" | "score" | "selected" | "channel"> {
   x: (Pick<XPostView, "authorName" | "handle" | "avatarUrl" | "avatarSrcSet" | "media" | "article"> & {
     quoted: Omit<NonNullable<XPostView["quoted"]>, "url"> | null;
   }) | null;
@@ -234,10 +238,25 @@ export interface HotEntryView {
   cover: { url: string; srcSet?: string; width: number | null; height: number | null } | null;
 }
 
+export interface HotCandidate {
+  itemId: string;
+  title: string;
+  summary: string;
+  section: string;
+  sourceName: string;
+  sourceUrl: string;
+  publishedAt: string;
+  selected: boolean;
+}
+
 export interface HotResponse {
   computedAt: string | null;
   windowHours: number;
   entries: HotEntryView[];
+  /** Daily topical candidates used only to fill the visual board; never represented as a heat ranking. */
+  candidates: HotCandidate[];
+  candidateTarget: number;
+  candidateShortfall: number;
 }
 
 export interface HeatPoint {
@@ -331,6 +350,12 @@ export interface ReportCitation {
   firstParty: boolean;
   /** When the cited report was published, if it is still in the database. */
   publishedAt: string | null;
+  /** Supplemental daily-section item, not part of the selected event metrics or weekly/monthly compilation. */
+  review?: true;
+  /** A historical supplement from an earlier date (kept only for older issues). */
+  reviewCandidate?: true;
+  /** A newly published/discovered, relevant item shown below the ordinary selection gate. */
+  newCandidate?: true;
   /** False once the item was withdrawn; the citation then shows as removed. */
   available: boolean;
   /** A daily entry: other sources that reported the event by the issue's cutoff. */
@@ -341,6 +366,30 @@ export interface ReportCitation {
   related?: ReportCitation[];
   /** A daily entry whose event an earlier daily covered: that issue's date. */
   followUp?: string;
+}
+
+export interface DailyQuotaItem {
+  itemId: string;
+  title: string;
+  summary: string;
+  sourceName: string;
+  sourceUrl: string;
+  publishedAt: string;
+  selected: boolean;
+}
+
+export interface DailyQuotaSection {
+  label: string;
+  targetCount: number;
+  shortfall: number;
+  items: DailyQuotaItem[];
+}
+
+export interface DailyQuotaResponse {
+  date: string;
+  windowStart: string;
+  windowEnd: string;
+  sections: DailyQuotaSection[];
 }
 
 export interface ReportDetail {
@@ -356,7 +405,7 @@ export interface ReportDetail {
   overview: string | null;
   highlights: ReportCitation[];
   /** As edited: daily categories, weekly and monthly themes. */
-  sections: Array<{ label: string; summary: string | null; items: ReportCitation[] }>;
+  sections: Array<{ label: string; summary: string | null; targetCount?: number; shortfall?: number; items: ReportCitation[] }>;
   flashes: ReportCitation[];
   /**
    * The front page's picture: from the lead item (a daily's lead, a weekly or monthly's first highlight),
@@ -492,10 +541,14 @@ export interface Brand {
 export interface TopicSummary extends TopicLink {
   group: TopicGroupKey;
   definition: string;
+  /** Whether this legacy-compatible topic is shown in public discovery. */
+  visible?: boolean;
   /** Companies: their logo mark where the site has one, else their initial. */
   brand: Brand | null;
   /** Selected reports, one per fact (as v1 and RSS count the selected set). */
   total: number;
+  /** Publicly listed reports in this topic, including selected and unselected material. */
+  candidateCount?: number;
   /** Of those, in the last 30 days. */
   recent: number;
   /** Enough content to be listed and indexed. */

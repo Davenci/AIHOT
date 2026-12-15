@@ -5,6 +5,7 @@ import { beijingAt } from "@aihot/contracts/time";
 import { closeDb, sql } from "@aihot/backend/db";
 import { getBoss, stopBoss } from "@aihot/backend/jobs/queue";
 import { checkAlerts, collectFindings } from "@aihot/backend/operations/alerts";
+import { skipDailyIssue } from "@aihot/backend/reports/skips";
 
 const at = (date: string, time = "10:00") => beijingAt(date, time).getTime();
 const key = (date: string) => `report.daily:${date}`;
@@ -18,6 +19,7 @@ beforeEach(async () => {
   await sql`DELETE FROM reports`;
   await sql`DELETE FROM job_runs WHERE job='reports.compose'`;
   await sql`DELETE FROM settings WHERE key IN ('alerts.state','heartbeat.worker')`;
+  await sql`DELETE FROM settings WHERE key LIKE 'reports.daily.skipped.%'`;
 });
 after(async () => { await stopBoss(); await closeDb(); });
 
@@ -36,6 +38,18 @@ test("midnight preserves a missing edition; each date recovers only when its rep
   await report("2026-10-06");
   assert.deepEqual(daily((await checkAlerts(at("2026-10-07", "10:20"))).sent), [`${key("2026-10-06")}:recovered`]);
   assert.deepEqual(daily((await checkAlerts(at("2026-10-07", "10:30"))).sent), []);
+});
+
+test("no-judgment skip markers suppress missing-report alerts and explicitly close an open incident", async () => {
+  const date = "2026-10-06";
+  const opened = await checkAlerts(at(date, "23:30"));
+  assert.deepEqual(daily(opened.sent), [key(date)]);
+
+  await skipDailyIssue(date);
+  assert.deepEqual(daily((await collectFindings(at(date, "23:40"))).map((finding) => finding.key)), []);
+  const closed = await checkAlerts(at(date, "23:40"));
+  assert.deepEqual(daily(closed.sent), [key(date) + ":skipped"]);
+  assert.deepEqual(daily(closed.open), []);
 });
 
 test("recent gap detection uses report activity and each edition's overdue time", async () => {

@@ -12,12 +12,12 @@
  * feedLabel 是分类 RSS 标题里的名字（不写就用 label）。公开接口、RSS 和 MCP 里要把一类并进另一类发布，写在站点设置里（site/site.ts 的 PUBLIC_CATEGORIES）。
  */
 export const CATEGORIES = [
-  { key: "ai-models", tagColor: "indigo", label: "研究", feedLabel: "具身研究", section: "研究进展", guide: "VLA、世界模型、具身数据、强化学习、模仿学习、导航和自动驾驶等新模型发布、版本更新、权重开放与能力变化。以新方法、数据集或实验发现为主的论文和报告归 paper；只有服务机器人或自动驾驶能力的模型才归这里。" },
-  { key: "ai-products", tagColor: "turquoise", label: "产品", feedLabel: "具身产品", section: "产业动态", guide: "人形机器人、导航和自动驾驶的硬件、系统、工具或重大功能发布更新。量产部署、合作、融资并购和经营变化归 industry，普通软件 AI 产品排除。" },
-  { key: "industry", tagColor: "orange", label: "产业动态", feedLabel: "产业动态", section: "产业动态", guide: "具身智能、人形机器人、导航和自动驾驶产业中已经发生的公司经营、量产部署、融资并购、合作、监管和安全事件。没有具身或自动驾驶关联的通用 AI 商业新闻排除。" },
-  { key: "paper", tagColor: "violet", label: "论文", feedLabel: "论文与方法", section: "研究进展", guide: "以新研究方法、实验设计与发现为核心的 VLA、世界模型、具身数据、强化学习、模仿学习、导航或自动驾驶论文、技术报告、基准和数据集。优先权威机构、可复现实验和公开代码。" },
-  { key: "tip", tagColor: "green", label: "方法", section: "研究方法与实践", guide: "具身数据采集、训练、仿真、部署、导航和机器人系统的可复用方法、开源实现、工程复盘与技术讲解。单纯公司宣传归产业，只有态度和预测归观点。", commentary: true },
-  { key: "opinion", tagColor: "purple", label: "观点", section: "研究方法与实践", guide: "重点是对具身智能、机器人或自动驾驶的解释、判断、预测、评论或访谈。没有新事实、数据、方法或权威依据的观点应低分。", commentary: true },
+  { key: "ai-models", tagColor: "indigo", label: "模型与研究", feedLabel: "AI模型与研究", section: "研究前沿", guide: "AI 与计算机科学领域的新模型、重要版本、权重开放及能力变化；同时收录影响显著的研究发现。以论文方法、实验或数据集为核心的内容归 paper。" },
+  { key: "ai-products", tagColor: "turquoise", label: "产品与工具", feedLabel: "AI产品与工具", section: "产品与工具", guide: "AI 软件、应用、开发者工具、机器人、芯片与智能硬件的正式发布和实质更新。公司经营、合作、融资和部署规模归 industry。" },
+  { key: "industry", tagColor: "orange", label: "公司与产业", feedLabel: "科技产业动态", section: "公司与产业", guide: "AI 与科技公司的经营、合作、融资并购、量产部署、供应链、政策监管和安全事件；优先可核实的一手公告、数据与多方报道。" },
+  { key: "paper", tagColor: "violet", label: "论文与发现", feedLabel: "论文与研究", section: "研究前沿", guide: "AI、机器学习、机器人、自动驾驶、计算机视觉、自然语言处理及相关计算机科学论文、技术报告、基准、数据集和重要研究发现。优先权威机构、清晰证据、可复现实验与公开代码。" },
+  { key: "tip", tagColor: "green", label: "开源与实践", section: "实践与开源", guide: "AI 与软件开发中可复用的开源实现、教程、工程复盘、评测方法、数据和工具。纯产品宣传归产品；只有态度和预测归观点。", commentary: true },
+  { key: "opinion", tagColor: "purple", label: "科技观察", section: "观点与观察", guide: "对 AI 与科技趋势、产品影响、产业变化的解释、判断、评论或访谈。保留事实依据和具名观点；空泛预测、标题党与重复转述降低优先级。", commentary: true },
 ] as const satisfies ReadonlyArray<{ key: string; tagColor: string; label: string; feedLabel?: string; section: string; guide: string; commentary?: true }>;
 
 /**
@@ -46,7 +46,7 @@ export const CATEGORY_TAGS = [
 
 /** 可选的主题标签。 */
 export const TOPIC_TAGS = [
-  "VLA", "自动驾驶", "世界模型", "具身数据", "强化学习", "模仿学习", "人形机器人", "导航", "机器人操作", "Agent", "编码", "推理", "多模态", "语音", "视频", "图像生成", "RAG", "端侧", "数据/训练", "搜索", "部署/工程", "开源生态", "具身智能", "MCP/工具调用",
+  "VLA", "自动驾驶", "世界模型", "具身数据", "强化学习", "模仿学习", "人形机器人", "导航", "机器人操作", "Agent", "编码", "推理", "多模态", "语音", "视频", "图像生成", "RAG", "端侧", "数据/训练", "搜索", "部署/工程", "开源生态", "具身智能", "MCP/工具调用", "网络安全", "芯片", "云计算", "数据库", "互联网",
 ] as const;
 
 /** 可选的实体标签（公司、机构、平台）。 */

@@ -157,7 +157,7 @@ export interface DailyReport {
   windowEnd: string;
   links: { aihot: string };
   lead: { title: string; leadParagraph: string } | null;
-  sections: { label: string; items: { title: string; summary: string; source: { name: string }; links: Links }[] }[];
+  sections: { label: string; targetCount?: number; shortfall?: number; items: { title: string; summary: string; source: { name: string }; links: Links; publishedAt: string | null; review?: true; reviewCandidate?: true; newCandidate?: true }[] }[];
   flashes: { title: string; publishedAt: string; source: { name: string }; links: Links }[];
   /** 今日看点 as the page lists them after the lead; a thin issue's include reports outside its sections. */
   highlights?: { title: string; summary: string; source: { name: string }; links: Links }[];
@@ -175,14 +175,20 @@ function noteLines(note: DailyNote | undefined): string[] {
 export function dailyAnswer(r: DailyReport, via: Via, notes: Map<string, DailyNote> = new Map()): string {
   const data: string[] = [];
   // The lead is the issue's first entry in its own words: name it, not its summary twice.
-  const own = r.sections.some((s) => s.items.some((it) => it.title === r.lead?.title && it.summary === r.lead?.leadParagraph));
-  if (r.lead) data.push(own ? `头条：${r.lead.title}` : `导语：${r.lead.title}`, ...(own ? [] : [r.lead.leadParagraph]), "");
+  const isLead = (it: DailyReport["sections"][number]["items"][number]) =>
+    !it.review && it.title === r.lead?.title && it.summary === r.lead?.leadParagraph;
+  const own = r.sections.some((s) => s.items.some(isLead));
+  if (r.lead) data.push(own ? `头条：${r.lead.title}` : `导语：${r.lead.title}`, r.lead.leadParagraph, "");
   for (const s of r.sections) {
-    data.push(`【${s.label}】`);
-    s.items.forEach((it, i) => {
+    const items = s.items.filter((item) => !isLead(item));
+    const countable = items.filter((item) => item.review !== true || item.newCandidate === true).length;
+    const count = s.targetCount === undefined ? "" : "（" + countable + "/" + s.targetCount + (s.shortfall ? "，缺" + s.shortfall : "") + "）";
+    data.push("【" + s.label + "】" + count);
+    items.forEach((it, i) => {
       const link = it.links.aihot ?? it.links.original;
       const note = notes.get(link);
-      data.push(`${i + 1}. [${linkText(it.title)}](${link}) · ${publicSourceName(it.source.name)}${note?.otherSources ? ` · 另外 ${note.otherSources} 家也报道了` : ""}`, ...(it.summary ? [`   ${it.summary}`] : []), ...noteLines(note));
+      const review = it.newCandidate ? "【当日新增候选" + (it.publishedAt ? " · " + stamp(it.publishedAt) : "") + "】 " : it.review ? "【" + (it.reviewCandidate ? "历史候选" : "历史回顾") + " · " + (it.publishedAt ? stamp(it.publishedAt) : "日期未知") + "】 " : "";
+      data.push((i + 1) + ". " + review + "[" + linkText(it.title) + "](" + link + ") · " + publicSourceName(it.source.name) + (note?.otherSources ? " · 另外 " + note.otherSources + " 家也报道了" : ""), ...(it.summary ? ["   " + it.summary] : []), ...noteLines(note));
     });
     data.push("");
   }

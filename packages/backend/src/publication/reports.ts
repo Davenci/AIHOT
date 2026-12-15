@@ -79,7 +79,7 @@ export async function reportIndexRows(kind: ReportKind, limit: number) {
       'leadItemId', content->'leadItemId', 'highlights', content->'highlights',
       CASE WHEN kind = 'daily' THEN 'sections' ELSE 'themes' END,
       jsonb_build_array(jsonb_build_object(CASE WHEN kind = 'daily' THEN 'items' ELSE 'storyRefs' END,
-        (SELECT coalesce(jsonb_agg(jsonb_build_object('itemId', item->'itemId', 'title', item->'title') ORDER BY ord), '[]'::jsonb)
+        (SELECT coalesce(jsonb_agg(jsonb_build_object('itemId', item->'itemId', 'title', item->'title', 'review', item->'review', 'newCandidate', item->'newCandidate') ORDER BY ord), '[]'::jsonb)
          FROM jsonb_array_elements(jsonb_path_query_array(content,
            CASE WHEN kind = 'daily' THEN '$.sections[*].items[*]'::jsonpath ELSE '$.themes[*].storyRefs[*]'::jsonpath END
          )) WITH ORDINALITY AS cited(item, ord))))) AS content
@@ -91,6 +91,11 @@ function entriesOf(content: Record<string, any>, kind: "daily" | "periodic"): Ar
   return kind === "daily" ? (content.sections ?? []).flatMap((s: any) => s.items ?? []) : (content.themes ?? []).flatMap((t: any) => t.storyRefs ?? []);
 }
 
+/** Entries that count as news from the issue's period; historical reviews remain citations only. */
+function eventEntriesOf(content: Record<string, any>, kind: "daily" | "periodic"): Array<Record<string, any>> {
+  return entriesOf(content, kind).filter((entry) => kind !== "daily" || entry.review !== true);
+}
+
 /**
  * The entries an issue may lead with, in order. An issue that names its lead item (composed by rule)
  * leads with that entry, then its highlights, then the rest; an issue without a written lead with its
@@ -98,7 +103,7 @@ function entriesOf(content: Record<string, any>, kind: "daily" | "periodic"): Ar
  * withdrawal can replace that lead too. An unmatched written lead has no individual citation.
  */
 function leadCandidates(content: Record<string, any>, kind: "daily" | "periodic"): Array<Record<string, any>> {
-  const entries = entriesOf(content, kind);
+  const entries = eventEntriesOf(content, kind);
   const leadId = content.leadItemId ?? writtenLeadId(content, kind, entries);
   if (!leadId) return (kind === "daily" ? content.lead?.title : periodicHeadline(content)) ? [] : entries;
   const byId = new Map(entries.filter((e) => e.itemId).map((e) => [String(e.itemId), e]));
@@ -109,7 +114,7 @@ function leadCandidates(content: Record<string, any>, kind: "daily" | "periodic"
 export interface IssueLead { itemId: string | null; title: string; leadParagraph: string | null }
 
 /** A written lead's citation, using the same title match as a daily's front-page picture. */
-function writtenLeadId(content: Record<string, any>, kind: "daily" | "periodic", entries = entriesOf(content, kind)): string | null {
+function writtenLeadId(content: Record<string, any>, kind: "daily" | "periodic", entries = eventEntriesOf(content, kind)): string | null {
   const title = kind === "daily" ? content.lead?.title : periodicHeadline(content);
   if (!title) return null;
   return leadItemOf(title, [], entries as ReportCitation[])?.itemId ?? null;
@@ -156,7 +161,7 @@ async function dailyLeads(rows: Array<{ key: string; content: Record<string, any
   if (!replacements.length) return leads;
   const paragraphs = await sql<{ key: string; summary: string | null }[]>`
     SELECT r.key, (SELECT i->>'summary' FROM jsonb_path_query(r.content, '$.sections[*].items[*]') i
-      WHERE i->>'itemId' = wanted.item_id LIMIT 1) AS summary
+      WHERE i->>'itemId' = wanted.item_id AND i->>'review' IS DISTINCT FROM 'true' LIMIT 1) AS summary
     FROM reports r JOIN jsonb_to_recordset(${sql.json(replacements)}) AS wanted(key text, item_id text) ON wanted.key = r.key
     WHERE r.kind = 'daily'`;
   for (const p of paragraphs) leads.get(p.key)!.leadParagraph = p.summary;
@@ -225,7 +230,9 @@ function citationFrom(raw: Record<string, any>, avail: Map<string, Availability>
     // Withdrawn since: the reader sees a marked title; the summary and links are not sent at all.
     return {
       itemId: id, title: String(raw.title ?? ""), summary: null, sourceName: "", sourceUrl: "", sourceIconUrl: null,
-      firstParty: false, publishedAt: null, available: false,
+      firstParty: false, publishedAt: null, ...(raw.review === true ? { review: true as const } : {}),
+      ...(raw.reviewCandidate === true ? { reviewCandidate: true as const } : {}),
+      ...(raw.newCandidate === true ? { newCandidate: true as const } : {}), available: false,
     };
   }
   const iconSrcSet = a?.sourceIcon ? proxiedImageSet(a.sourceIcon, "avatar") : null;
@@ -238,6 +245,9 @@ function citationFrom(raw: Record<string, any>, avail: Map<string, Availability>
     sourceIconUrl: a?.sourceIcon ? proxiedImage(a.sourceIcon, "avatar") : null,
     ...(iconSrcSet ? { sourceIconSrcSet: iconSrcSet } : {}),
     firstParty: a?.firstParty ?? false,
+    ...(raw.review === true ? { review: true as const } : {}),
+    ...(raw.reviewCandidate === true ? { reviewCandidate: true as const } : {}),
+    ...(raw.newCandidate === true ? { newCandidate: true as const } : {}),
     available: true,
   };
 }
@@ -247,7 +257,7 @@ function citationFrom(raw: Record<string, any>, avail: Map<string, Availability>
  * the database has them, else as the issue recorded them.
  */
 function citedSources(content: Record<string, any>, kind: "daily" | "periodic", avail: Map<string, Availability>): number {
-  const cited = entriesOf(content, kind).filter((e) => stillPublic(e, avail)).flatMap((e) => [e, ...(e.related ?? [])]);
+  const cited = eventEntriesOf(content, kind).filter((e) => stillPublic(e, avail)).flatMap((e) => [e, ...(e.related ?? [])]);
   return new Set(cited.filter((e) => stillPublic(e, avail)).map((e) => (e.itemId ? avail.get(e.itemId)?.sourceId : undefined) ?? e.sourceId).filter(Boolean)).size;
 }
 
@@ -350,7 +360,12 @@ function issueAvailability(c: Record<string, any>): Promise<Map<string, Availabi
 function issueAsShown(kind: ReportKind, c: Record<string, any>, avail: Map<string, Availability>) {
   const cite = (raw: Record<string, any>) => entryCitation(raw, avail);
   const sections: ReportDetail["sections"] = kind === "daily"
-    ? (c.sections ?? []).map((s: any) => ({ label: String(s.label), summary: null, items: (s.items ?? []).map(cite) }))
+    ? (c.sections ?? []).map((s: any) => ({
+      label: String(s.label), summary: null,
+      ...(Number.isInteger(s.targetCount) ? { targetCount: Number(s.targetCount) } : {}),
+      ...(Number.isInteger(s.shortfall) ? { shortfall: Number(s.shortfall) } : {}),
+      items: (s.items ?? []).map(cite),
+    }))
     : (c.themes ?? []).map((t: any) => ({ label: String(t.heading), summary: sectionSummary(t, avail), items: (t.storyRefs ?? []).map(cite) }));
   const all = sections.flatMap((s) => s.items);
   // A thin daily's highlights also name the reports it was filled with (picks), which never lead it.
@@ -358,15 +373,18 @@ function issueAsShown(kind: ReportKind, c: Record<string, any>, avail: Map<strin
   const highlightIds: string[] = c.highlights ?? [];
   const highlights = highlightIds.length
     ? highlightIds.map((id) => highlightable.find((x: ReportCitation) => x.itemId === id)).filter((x): x is ReportCitation => !!x)
-    : all.slice(0, 3);
+    : all.filter((item) => item.review !== true).slice(0, 5);
   const flashes: ReportCitation[] = (c.flashes ?? []).map(cite);
   const gone = goneIn(avail);
   const hasCitedLead = !!c.leadItemId || !!writtenLeadId(c, kind === "daily" ? "daily" : "periodic");
   const named = hasCitedLead ? issueLead(c, kind === "daily" ? "daily" : "periodic", gone) : null;
   const leadItem = hasCitedLead
     ? all.find((x) => x.itemId === named?.itemId)
-    : kind === "daily" ? leadItemOf(c.lead?.title, highlights, all) : (highlights.find((x) => x.available) ?? all.find((x) => x.available));
+    : kind === "daily" ? leadItemOf(c.lead?.title, highlights, all.filter((item) => item.review !== true)) : (highlights.find((x) => x.available) ?? all.find((x) => x.available));
   const leadItemId = (kind === "daily" || c.leadItemId) && leadItem?.available ? leadItem.itemId : null;
+  for (const section of sections) if (section.targetCount !== undefined) {
+    section.shortfall = Math.max(0, section.targetCount - section.items.filter((item) => item.available && (item.review !== true || item.newCandidate === true) && item.itemId !== leadItemId).length);
+  }
   return { sections, all, highlights, flashes, gone, hasCitedLead, named, leadItem, leadItemId };
 }
 
@@ -406,7 +424,7 @@ export async function loadReport(kind: ReportKind, key: string): Promise<ReportD
     cover,
     metrics: {
       ...c.metrics,
-      ...(c.metrics?.firstPartyEvents !== undefined ? { firstPartyEvents: all.filter((i) => i.firstParty).length } : {}),
+      ...(c.metrics?.firstPartyEvents !== undefined ? { firstPartyEvents: all.filter((i) => i.available && i.firstParty && !i.review).length } : {}),
       ...(c.metrics?.sourcesCount !== undefined ? { sourcesCount: citedSources(c, kind === "daily" ? "daily" : "periodic", avail) } : {}),
     },
     readingMinutes: readingMinutes(text),
@@ -465,7 +483,7 @@ export async function listReports(kind: ReportKind, limit = INDEX_LIMIT): Promis
     key: r.key,
     issueNumber: r.issue_number,
     title: issueLead(r.content, shape, gone)?.title ?? null,
-    count: entriesOf(r.content, shape).length,
+    count: eventEntriesOf(r.content, shape).length,
   }));
 }
 
@@ -521,9 +539,9 @@ export async function dailyWithNotes(date: string | "latest") {
   const lead = c.lead || c.leadItemId ? issueLead(c, "daily", goneIn(avail)) : null;
   // 今日看点 as the page lists them after the lead: the entries its highlights name and the reports a thin
   // issue was filled with (picks), else its first entries; withdrawn ones are left out, as everywhere in v1.
-  const named: string[] = c.highlights?.length ? c.highlights : items.slice(0, 3).map((i: any) => i.itemId);
+  const named: string[] = c.highlights?.length ? c.highlights : items.filter((i: any) => i.review !== true).slice(0, 5).map((i: any) => i.itemId);
   const highlights = named.map((id) => [...items, ...picks].find((i: any) => i.itemId === id))
-    .filter((i: any) => i && i.itemId !== lead?.itemId).slice(0, 3).filter(ok);
+    .filter((i: any) => i && i.itemId !== lead?.itemId).slice(0, 5).filter(ok);
   const notes = new Map<string, DailyNote>();
   for (const i of raw.filter(ok)) {
     const related = (i.related ?? []).filter((x: any) => x.itemId && ok(x)).map((x: any) => ({ title: String(x.title), link: itemUrl(x.itemId) }));
@@ -542,11 +560,17 @@ export async function dailyWithNotes(date: string | "latest") {
       lead: lead ? { title: lead.title, leadParagraph: lead.leadParagraph ?? "" } : null,
       sections: (c.sections ?? []).map((s: any) => ({
         label: String(s.label),
+        ...(Number.isInteger(s.targetCount) ? { targetCount: Number(s.targetCount) } : {}),
+        ...(Number.isInteger(s.targetCount) ? { shortfall: Math.max(0, Number(s.targetCount) - (s.items ?? []).filter((item: any) => ok(item) && (item.review !== true || item.newCandidate === true) && item.itemId !== lead?.itemId).length) } : {}),
         items: (s.items ?? []).filter(ok).map((i: any) => ({
           title: String(i.title),
           summary: String(metadata(i).summary ?? ""),
           source: { name: metadata(i).sourceName },
           links: links(i),
+          publishedAt: metadata(i).publishedAt,
+          ...(i.review === true ? { review: true as const } : {}),
+          ...(i.reviewCandidate === true ? { reviewCandidate: true as const } : {}),
+          ...(i.newCandidate === true ? { newCandidate: true as const } : {}),
           attribution: attribution(i.itemId ? itemUrl(i.itemId) : url),
         })),
       })),
@@ -592,7 +616,7 @@ export async function feedIssues(kind: ReportKind, limit: number): Promise<FeedI
       SELECT key, generated_at, jsonb_build_object(
         'lead', content->'lead', 'leadItemId', content->'leadItemId', 'highlights', content->'highlights',
         'sections', (SELECT coalesce(jsonb_agg(jsonb_build_object('label', s->'label', 'items',
-          (SELECT coalesce(jsonb_agg(jsonb_build_object('itemId', i->'itemId', 'title', i->'title') ORDER BY ord), '[]'::jsonb)
+          (SELECT coalesce(jsonb_agg(jsonb_build_object('itemId', i->'itemId', 'title', i->'title', 'review', i->'review', 'reviewCandidate', i->'reviewCandidate', 'newCandidate', i->'newCandidate', 'publishedAt', i->'publishedAt') ORDER BY ord), '[]'::jsonb)
            FROM jsonb_array_elements(coalesce(s->'items', '[]'::jsonb)) WITH ORDINALITY AS e(i, ord))) ORDER BY sord), '[]'::jsonb)
           FROM jsonb_array_elements(coalesce(content->'sections', '[]'::jsonb)) WITH ORDINALITY AS x(s, sord))) AS content
       FROM reports WHERE kind = 'daily' ORDER BY key DESC LIMIT ${limit}`
@@ -620,7 +644,14 @@ export async function feedIssues(kind: ReportKind, limit: number): Promise<FeedI
       leadParagraph: kind === "daily" ? lead?.leadParagraph ?? null : periodOverview(r.content, kind, gone),
       sections: groups.map((g) => ({
         label: String(g.label),
-        items: (g.items ?? []).filter((i) => i.itemId && !gone.has(i.itemId)).map((i) => ({ title: String(i.title), link: itemUrl(i.itemId) })),
+        items: (g.items ?? []).filter((i) => i.itemId && !gone.has(i.itemId)).map((i) => ({
+          title: i.newCandidate === true
+            ? "【当日新增候选】 " + String(i.title)
+            : i.review === true
+              ? "【" + (i.reviewCandidate === true ? "历史候选" : "历史回顾") + (i.publishedAt ? " · " + String(i.publishedAt).slice(0, 10) : "") + "】 " + String(i.title)
+              : String(i.title),
+          link: itemUrl(i.itemId),
+        })),
       })).filter((s) => s.items.length > 0),
     };
   });

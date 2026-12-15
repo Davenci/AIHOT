@@ -8,7 +8,7 @@ import {
   type ItemRow,
 } from "./items.ts";
 import { browsedCondition, listedCondition } from "./scope.ts";
-import { TOPICS } from "./topics.ts";
+import { VISIBLE_TOPICS } from "./topics.ts";
 
 export const POOL_PAGE_SIZE = 40;
 export const POOL_MAX_PAGES = 50;
@@ -85,7 +85,7 @@ const normalizeAlias = (value: string) => value.trim().replace(/\s+/g, " ").toLo
 function queryEntityTag(q: string): string | null {
   const want = normalizeAlias(q);
   if (!want) return null;
-  const topic = TOPICS.find((t) => t.entityId && t.aliases.some((a) => normalizeAlias(a) === want));
+  const topic = VISIBLE_TOPICS.find((t) => t.entityId && t.aliases.some((a) => normalizeAlias(a) === want));
   return topic ? `entity:${topic.entityId}` : null;
 }
 

@@ -257,3 +257,20 @@ test("rereading an exact midnight upgrades day precision without a new revision"
   assert.equal(row!.publication_time, "2026-10-13T07:00:00.000Z");
   assert.equal(row!.revision, 1);
 });
+
+
+test("verified paper institutions reach writing input and public cards without replacing the original URL", async () => {
+  const original = `https://arxiv.org/abs/2611.21919`;
+  const attribution = { institutions: ["Stanford University"], evidenceUrl: "https://arxiv.org/html/2611.21919", checkedAt: new Date().toISOString(), status: "verified" };
+  const { articleId } = await upsertMaterial({ sourceId: SOURCE, url: original, title: "Paper provenance fixture", bodyText: "Original abstract", bodyStatus: "ok", via: "fetch", raw: { paperAttribution: attribution } });
+  const input = await loadAnalyzeInput(articleId);
+  assert.deepEqual(input?.paperAttribution, attribution);
+  const { renderContext, translateInputOf } = await import("@aihot/backend/editorial/writing");
+  assert.match(renderContext(input!), /Stanford University/);
+  assert.match(translateInputOf(input!).text, /Stanford University/);
+  const { toFeedItemSummary } = await import("@aihot/backend/publication/items");
+  const card = toFeedItemSummary({ id: articleId, title: "Paper", original_title: "Original", summary: "Summary", reason: null, source_name: "Discovery platform", url: original, paper_attribution: attribution,
+    published_at: null, discovered_at: new Date(), timeline_at: new Date(), category: "paper", tags: [], score: 70, selected: false, channel: "news", story_public_id: null, x_post: null, x_article: null, zh_text: null, body_mode: "summary" } as never);
+  assert.equal(card.links.original, original);
+  assert.deepEqual(card.paperAttribution, attribution);
+});

@@ -7,7 +7,7 @@ import { siteUrl } from "./links.ts";
 import { sql } from "../db.ts";
 import { serverModules, type LlmsLines } from "../modules.ts";
 import { feedMeta } from "./feeds.ts";
-import { TOPIC_GROUPS, TOPICS, topicPageCounts } from "./topics.ts";
+import { TOPIC_GROUPS, VISIBLE_TOPICS, topicPageCounts } from "./topics.ts";
 
 /**
  * Discovery only needs to know whether an entry exists, not count its entire history, and which topics are
@@ -25,7 +25,7 @@ export async function loadLlmsAvailability() {
   const indexed = new Set(counts.filter((c) => c.indexable).map((c) => c.slug));
   return {
     ...row!,
-    topics: TOPICS.filter((t) => indexed.has(t.slug)).map((t) => ({ slug: t.slug, name: t.name, definition: t.definition })),
+    topics: VISIBLE_TOPICS.filter((t) => indexed.has(t.slug)).map((t) => ({ slug: t.slug, name: t.name, definition: t.definition })),
     tools: [...MCP_TOOLS.map((t) => t.name), ...serverModules().flatMap((m) => m.agent?.abilities ?? []).map((a) => mcpToolName(a.mcp.tool))],
     modules: {
       api: extra.flatMap((l) => l.api ?? []),

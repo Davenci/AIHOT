@@ -54,11 +54,11 @@ export async function storedHotRanking(db: Db = sql): Promise<HotRanking | null>
   return { id: row.id, computedAt: row.computed_at.toISOString(), ruleVersion: row.rule_version, entries: row.entries, coverage: row.evidence };
 }
 
-export const HOT_RULE_VERSION = "heat-v1-48h-halflife24h";
+export const HOT_RULE_VERSION = "heat-v2-48h-halflife24h-single-source";
 /** Evidence counts while its source time is this recent (grouping looks back as far for discussion posts). */
 export const HEAT_WINDOW_HOURS = 48;
 const HALF_LIFE_HOURS = 24;
-const MIN_PARTICIPANTS = 2;
+const MIN_PARTICIPANTS = 1;
 
 interface HeatRow {
   story_id: number;
@@ -69,7 +69,7 @@ interface HeatRow {
   participants: number;
   heat: number;
   heat_prev: number;
-  /** The same two over the participants whose sources were caught up (the comparable group). */
+  /** The same cohort over participants whose sources were caught up (the comparable group). */
   heat_obs: number;
   heat_prev_obs: number;
   /** Participants with a source whose collection was behind: their newest evidence may be missing. */

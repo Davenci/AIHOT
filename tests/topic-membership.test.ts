@@ -6,7 +6,7 @@ import { tag } from "./setup.ts";
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { closeDb, sql } from "@aihot/backend/db";
-import { findTopic, loadTopicPage, topicMembership } from "@aihot/backend/publication/topics";
+import { findTopic, loadTopicPage, listTopicSummaries, topicBrowseLinks, topicMembership } from "@aihot/backend/publication/topics";
 
 after(closeDb);
 
@@ -21,6 +21,9 @@ test("topic lists and pool counts share the exact membership predicate", async (
     { title: "Unrelated", original: null, tags: ["entity:anthropic", "entity:openai"], topics: [] },
     { title: "Unrelated", original: "ANTHROPIC launches a model", tags: ["entity:anthropic", "entity:openai"], topics: ["anthropic"] },
     { title: "Metadata", original: null, tags: ["entity:meta", "entity:openai"], topics: [] },
+    { title: "NVIDIA announces a cloud API", original: null, tags: ["entity:nvidia", "模型发布"], topics: [] },
+    { title: "NVIDIA robotics manipulation model", original: null, tags: ["entity:nvidia", "机器人操作"], topics: ["nvidia"] },
+    { title: "VLA policy benchmark", original: null, tags: ["VLA"], topics: ["vla"] },
     { title: "发布Meta的新模型", original: null, tags: ["entity:meta", "entity:openai"], topics: ["meta"] },
     { title: "Unselected", original: null, tags: ["Agent", "entity:anthropic"], topics: ["agent", "anthropic"], selected: false },
     { title: "Withdrawn", original: null, tags: ["Agent", "entity:anthropic"], topics: ["agent", "anthropic"], visibility: "withdrawn" },
@@ -36,11 +39,16 @@ test("topic lists and pool counts share the exact membership predicate", async (
       VALUES (${id}, ${prefix}, ${row.title}, ${row.original}, ${`https://example.org/${id}`}, ${at}, ${at},
         ${at}, ${row.future ? new Date(+now + 1) : at}, ${row.selected ?? true}, true, ${row.visibility ?? "public"}, 'news', ${row.tags})`;
   }
-  const topics = ["anthropic", "meta", "agent"].map(slug => findTopic(slug)!);
+  const topics = ["anthropic", "meta", "agent", "nvidia", "vla"].map(slug => findTopic(slug)!);
   const membership = new Map((await sql<{ id: string; topics: string[] }[]>`
     SELECT p.article_id AS id, ${topicMembership(topics)} AS topics FROM publications p WHERE p.source_id = ${prefix}`)
     .map(row => [row.id, row.topics]));
   for (const [i, row] of cases.entries()) assert.deepEqual(new Set(membership.get(`${prefix}-${i}`)), new Set(row.topics));
+  const directory = await listTopicSummaries();
+  assert.equal(findTopic("agent")?.visible, false, "the legacy slug remains directly addressable");
+  assert.equal(directory.topics.find(topic => topic.slug === "agent")?.visible, false);
+  assert.ok(!topicBrowseLinks().some(topic => topic.slug === "agent"), "hidden legacy topics leave public discovery");
+  for (const topic of directory.topics) assert.ok((topic.candidateCount ?? 0) >= topic.total, `${topic.slug} candidates include its selected reports`);
   for (const topic of topics) {
     const page = await loadTopicPage(topic.slug, 1, now);
     assert.ok(page);

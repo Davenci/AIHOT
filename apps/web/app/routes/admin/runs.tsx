@@ -204,6 +204,7 @@ export default function RunsAdmin({ loaderData }: Route.ComponentProps) {
               { key: "at", label: "开始", render: (t) => <span className="num whitespace-nowrap">{bj(t.started_at)}</span> },
               { key: "j", label: "任务", render: (t) => <span className="font-mono text-[12px]">{t.job}</span> },
               { key: "s", label: "结果", render: (t) => <Badge tone={t.status === "ok" ? "ok" : t.status === "failed" ? "bad" : "muted"} title={t.error ?? undefined}>{t.status ?? "运行中"}</Badge> },
+              { key: "skip", label: "无内容跳过", render: (t) => t.skipped_dailies?.join("、") ?? "" },
               { key: "d", label: "耗时", align: "right", render: (t) => duration(t.started_at, t.finished_at) },
             ]}
           />

@@ -73,12 +73,12 @@ test("reports assign delayed and boundary releases to the period readers first s
   assert.equal(next.has(groupedBefore), false);
   for (const id of [delayed, atBoundary, groupedLate]) assert.equal(next.has(id), true);
   await composeDaily("2020-01-03");
-  const reports = await sql<{ key: string; content: { sections: Array<{ items: Array<{ itemId: string }> }>; flashes: Array<{ itemId: string }> } }[]>`
+  const reports = await sql<{ key: string; content: { sections: Array<{ items: Array<{ itemId: string; review?: true }> }>; flashes: Array<{ itemId: string }> } }[]>`
     SELECT key, content FROM reports WHERE kind = 'daily' AND key IN ('2020-01-02', '2020-01-03')`;
   // An issue carries an item as an entry or as a flash (one source fills at most two entries).
   const items = (key: string) => {
     const content = reports.find((r) => r.key === key)!.content;
-    return new Set([...content.sections.flatMap((s) => s.items), ...content.flashes].map((i) => i.itemId));
+    return new Set([...content.sections.flatMap((s) => s.items.filter((item) => !item.review)), ...content.flashes].map((i) => i.itemId));
   };
   assert.equal(items("2020-01-02").has(onTime), true);
   assert.equal(items("2020-01-02").has(groupedBefore), true);
